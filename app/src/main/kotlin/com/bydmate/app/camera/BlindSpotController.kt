@@ -303,7 +303,8 @@ class BlindSpotController @Inject constructor(
             lastArmed = armed
         }
         lastArmedReason = reason
-        if (armed) startFastLoop() else stopFastLoop()
+        val previewing = prefs.enabled && BlindSpotPreview.activeSide() != BlindSpotSide.NONE
+        if (armed || previewing) startFastLoop() else stopFastLoop()
     }
 
     /** Dump lines for the settings dump's "--- blind spot ---" section: enable switch, threshold,
@@ -415,8 +416,16 @@ class BlindSpotController @Inject constructor(
         val glow = prefs.bsdGlow
         val pairs = helper.readBatch(blindSpotBatchItems(glow))
         val now = SystemClock.elapsedRealtime()
+        val previewSide = BlindSpotPreview.activeSide(now)
         val sample = pairs?.let {
             BlindSpotSample(it.intAt(INDEX_BLINK), it.floatAt(INDEX_SPEED), it.intAt(INDEX_GEAR))
+        }?.let {
+            // A preview from the settings screen stands in for that side's blinker at speed;
+            // the real gear stays, so reverse still closes everything.
+            if (previewSide == BlindSpotSide.NONE) it else it.copy(
+                blink = if (previewSide == BlindSpotSide.LEFT) PREVIEW_BLINK_LEFT else PREVIEW_BLINK_RIGHT,
+                speedKmh = maxOf(it.speedKmh ?: 0f, prefs.thresholdKmh.toFloat()),
+            )
         }
         val state = telemetry.onSample(sample, now)
         if (state.mustClose) {
@@ -1039,6 +1048,9 @@ class BlindSpotController @Inject constructor(
         var surface: Surface? = null
             private set
 
+        /** GPU flattening between the camera and the TextureView; null = plain crop. */
+        private var renderer: FisheyeRenderer? = null
+
         val hasValidFrame: Boolean get() = frames >= 2
 
         val currentLuma: Result<Int?> get() = frameLuma(textureView)
@@ -1172,6 +1184,8 @@ class BlindSpotController @Inject constructor(
             container = null
             surface?.release()
             surface = null
+            renderer?.release()
+            renderer = null
             textureView = null
             glow = null
             params = null
@@ -1188,7 +1202,20 @@ class BlindSpotController @Inject constructor(
 
         override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
             surface?.release()
-            surface = Surface(texture)
+            renderer?.release()
+            renderer = null
+            surface = if (prefs.flatten) {
+                runCatching {
+                    FisheyeRenderer(texture, mirror = side == BlindSpotSide.LEFT) { flatView() }
+                }.onFailure {
+                    Log.w(TAG, "$label fisheye renderer failed, plain crop: ${it.javaClass.simpleName}: ${it.message}")
+                }.getOrNull()?.let {
+                    renderer = it
+                    it.inputSurface
+                } ?: Surface(texture)
+            } else {
+                Surface(texture)
+            }
             frames = 0
             firstLuma = null
             lateLumaDone = false
@@ -1208,6 +1235,8 @@ class BlindSpotController @Inject constructor(
             // stack is closed — returning true would free it while the camera may still write.
             ownScope.launch {
                 teardownNow("$label surface destroyed")
+                renderer?.release()
+                renderer = null
                 runCatching { texture.release() }
             }
             return false
@@ -1247,6 +1276,14 @@ class BlindSpotController @Inject constructor(
             lastFrameAt = now
         }
 
+        /** The flat view's aim, with the portrait window's quarter-turn (#207) added to the roll. */
+        private fun flatView(): FisheyeView {
+            val view = prefs.fisheyeView
+            if (!rotated) return view
+            // Mirrored later for the left camera, so the right camera's turn is used for both.
+            return view.copy(rollDeg = view.rollDeg + BlindSpotCrop.rotationDegrees(BlindSpotSide.RIGHT))
+        }
+
         /** True while this window shows the picture turned a quarter-turn (#207). */
         private val rotated: Boolean get() = rotatable && prefs.pipRotate90
 
@@ -1255,11 +1292,20 @@ class BlindSpotController @Inject constructor(
         private fun applyCrop(width: Int, height: Int) {
             if (width <= 0 || height <= 0) return
             val view = textureView ?: return
+            // The renderer already draws the finished picture at the window's own size.
+            if (renderer != null) {
+                view.setTransform(null)
+                return
+            }
             view.setTransform(BlindSpotCrop.cropMatrix(rotated, side, width, height, prefs.cropAim))
         }
     }
 
     private companion object {
+        /** Turn-signal masks a settings preview stands in for (see blindSpotSignalSide). */
+        const val PREVIEW_BLINK_LEFT = 2
+        const val PREVIEW_BLINK_RIGHT = 4
+
         const val TAG = BLIND_SPOT_TAG
         /** Suppression key handed to WidgetController while a window covers the main screen. */
         const val WIDGET_SUPPRESS_REASON = "blind-spot camera"

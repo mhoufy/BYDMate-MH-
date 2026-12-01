@@ -5,28 +5,49 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
-      # Optional: a repository secret MOD_KEYSTORE_B64 (base64 of a PKCS12 key, alias androiddebugkey,
-      # password android) makes every build signed the same, so updates install over each other.
+
+      # The repository secret MOD_KEYSTORE_B64 (base64 of a PKCS12 key, alias androiddebugkey,
+      # password android) signs every build the same way, so updates install over each other.
       - name: Restore signing key
         env:
           KEY_B64: ${{ secrets.MOD_KEYSTORE_B64 }}
         if: env.KEY_B64 != ''
         run: echo "$KEY_B64" | base64 -d > app/mod-signing.p12
+
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
           name: BYDMate-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      # The app's "check for updates" reads this repository's latest release. Only builds signed
+      # with the fixed key are published, since others could not install over the last one.
+      - name: Publish release
+        if: hashFiles('app/mod-signing.p12') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          tag=$(basename "$apk" .apk); tag=${tag#BYDMate-}
+          gh release create "$tag" "$apk" --title "BYDMate MH $tag" \
+            --notes "Built from ${GITHUB_SHA::7}: $(git log -1 --format=%s)" --latest \
+            || gh release upload "$tag" "$apk" --clobber

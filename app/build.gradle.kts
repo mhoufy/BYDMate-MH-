@@ -30,8 +30,10 @@ android {
         // on DiLink Android 12 (requestLegacyExternalStorage works).
         // targetSdk 30+ would break listFiles() on /storage/emulated/0/energydata/
         targetSdk = 29
-        versionCode = 530
-        versionName = "4.6.0"
+        // Personal mod: every GitHub build gets a higher version, so the in-app update offers it.
+        val modBuild = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 530_000 + modBuild
+        versionName = "4.6.0.$modBuild"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

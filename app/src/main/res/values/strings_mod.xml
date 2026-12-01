@@ -8,4 +8,22 @@
     <string name="settings_blindspot_aim_x_desc">Сдвигает показанную часть вдоль машины. На правой камере минус — к задней части; левая камера сдвигается зеркально</string>
     <string name="settings_blindspot_aim_y_title">Наведение: вверх / вниз</string>
     <string name="settings_blindspot_aim_y_desc">Сдвигает показанную часть вверх (минус) или вниз (плюс)</string>
+    <string name="settings_blindspot_flatten_title">Выпрямить «рыбий глаз»</string>
+    <string name="settings_blindspot_flatten_desc">Выпрямляет изогнутую картинку камеры в плоский вид, как у штатного бокового вида. Включение и выключение применяется при следующем открытии камеры</string>
+    <string name="settings_blindspot_fe_yaw_title">Поворот: вперёд / назад</string>
+    <string name="settings_blindspot_fe_yaw_desc">Направляет вид вдоль машины. На правой камере минус — назад; левая камера зеркально</string>
+    <string name="settings_blindspot_fe_pitch_title">Наклон: вниз / вверх</string>
+    <string name="settings_blindspot_fe_pitch_desc">Плюс поднимает вид к горизонту</string>
+    <string name="settings_blindspot_fe_roll_title">Вращение</string>
+    <string name="settings_blindspot_fe_roll_desc">Выравнивает наклонённую картинку</string>
+    <string name="settings_blindspot_fe_view_title">Ширина вида</string>
+    <string name="settings_blindspot_fe_view_desc">Меньше — ближе и ровнее; больше — шире, края растянуты</string>
+    <string name="settings_blindspot_fe_lens_title">Сила объектива</string>
+    <string name="settings_blindspot_fe_lens_desc">Сколько изгиба убрать. Подберите, чтобы прямые линии дороги стали прямыми</string>
+    <string name="settings_blindspot_fe_reset_title">Настройки плоского вида</string>
+    <string name="settings_blindspot_fe_reset_button">Сбросить</string>
+    <string name="settings_blindspot_preview_title">Просмотр камеры</string>
+    <string name="settings_blindspot_preview_desc">Показывает камеру 30 секунд без поворотника, чтобы настроить её на стоянке. Не на задней передаче</string>
+    <string name="settings_blindspot_preview_left">Левая</string>
+    <string name="settings_blindspot_preview_right">Правая</string>
 </resources>

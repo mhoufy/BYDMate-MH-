@@ -8,4 +8,22 @@
     <string name="settings_blindspot_aim_x_desc">Moves the shown part along the car. On the right camera, minus is towards the rear; the left camera follows mirrored</string>
     <string name="settings_blindspot_aim_y_title">Camera aim: up / down</string>
     <string name="settings_blindspot_aim_y_desc">Moves the shown part up (minus) or down (plus)</string>
+    <string name="settings_blindspot_flatten_title">Flatten fisheye</string>
+    <string name="settings_blindspot_flatten_desc">Straightens the curved camera picture into a flat view, like the car\'s own side view. Turning it on or off applies the next time the camera opens</string>
+    <string name="settings_blindspot_fe_yaw_title">Turn: front / rear</string>
+    <string name="settings_blindspot_fe_yaw_desc">Points the view along the car. On the right camera, minus looks towards the rear; the left camera follows mirrored</string>
+    <string name="settings_blindspot_fe_pitch_title">Tilt: down / up</string>
+    <string name="settings_blindspot_fe_pitch_desc">Plus raises the view towards the horizon</string>
+    <string name="settings_blindspot_fe_roll_title">Rotate</string>
+    <string name="settings_blindspot_fe_roll_desc">Straightens a tilted picture</string>
+    <string name="settings_blindspot_fe_view_title">View width</string>
+    <string name="settings_blindspot_fe_view_desc">Smaller = closer, less distortion; bigger = wider, more stretched edges</string>
+    <string name="settings_blindspot_fe_lens_title">Lens strength</string>
+    <string name="settings_blindspot_fe_lens_desc">How much curve to remove. Adjust until straight road lines look straight</string>
+    <string name="settings_blindspot_fe_reset_title">Flat view settings</string>
+    <string name="settings_blindspot_fe_reset_button">Reset</string>
+    <string name="settings_blindspot_preview_title">Preview camera</string>
+    <string name="settings_blindspot_preview_desc">Shows a camera for 30 seconds without the turn signal, so you can adjust it while parked. Not in reverse</string>
+    <string name="settings_blindspot_preview_left">Left</string>
+    <string name="settings_blindspot_preview_right">Right</string>
 </resources>

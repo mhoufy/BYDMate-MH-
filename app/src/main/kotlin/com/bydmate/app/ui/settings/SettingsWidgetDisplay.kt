@@ -6,6 +6,8 @@ import com.bydmate.app.camera.BlindSpotCrop
 import com.bydmate.app.camera.BlindSpotOverlayAccess
 import com.bydmate.app.camera.BlindSpotPositionOverlay
 import com.bydmate.app.camera.BlindSpotPreferences
+import com.bydmate.app.camera.BlindSpotPreview
+import com.bydmate.app.camera.BlindSpotSide
 import com.bydmate.app.camera.blindSpotClusterDisplay
 import com.bydmate.app.ui.openOverlayPermissionOrToast
 import com.bydmate.app.cluster.ClusterEntryPoint
@@ -770,6 +772,22 @@ private fun BlindSpotCard() {
     }
     var cropXPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_X_PCT, 0)) }
     var cropYPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_Y_PCT, 0)) }
+    var flatten by remember { mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_FLATTEN, true)) }
+    var feYaw by remember {
+        mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_YAW, BlindSpotPreferences.DEFAULT_FE_YAW))
+    }
+    var fePitch by remember {
+        mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_PITCH, BlindSpotPreferences.DEFAULT_FE_PITCH))
+    }
+    var feRoll by remember {
+        mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_ROLL, BlindSpotPreferences.DEFAULT_FE_ROLL))
+    }
+    var feView by remember {
+        mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_VIEW, BlindSpotPreferences.DEFAULT_FE_VIEW))
+    }
+    var feLens by remember {
+        mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_LENS, BlindSpotPreferences.DEFAULT_FE_LENS))
+    }
     var bothOnCluster by remember {
         mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_BOTH_ON_CLUSTER, false))
     }
@@ -938,46 +956,166 @@ private fun BlindSpotCard() {
             enabled = enabled,
         )
         SettingDivider()
-        SettingSliderRow(
-            title = stringResource(R.string.settings_blindspot_zoom_title),
-            description = stringResource(R.string.settings_blindspot_zoom_desc),
-            value = cropZoomPct.toFloat(),
-            onValueChange = { cropZoomPct = it.roundToInt() },
-            valueRange = BlindSpotCrop.MIN_ZOOM_PCT.toFloat()..BlindSpotCrop.MAX_ZOOM_PCT.toFloat(),
-            valueLabel = "${cropZoomPct}%",
-            steps = (BlindSpotCrop.MAX_ZOOM_PCT - BlindSpotCrop.MIN_ZOOM_PCT) / 10 - 1,
-            enabled = enabled,
-            onValueChangeFinished = {
-                prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_ZOOM_PCT, cropZoomPct).apply()
+        SettingToggleRow(
+            title = stringResource(R.string.settings_blindspot_flatten_title),
+            traceId = "blindspot_flatten",
+            description = stringResource(R.string.settings_blindspot_flatten_desc),
+            checked = flatten,
+            onCheckedChange = {
+                flatten = it
+                prefs.edit().putBoolean(BlindSpotPreferences.KEY_FLATTEN, it).apply()
             },
+            enabled = enabled,
         )
+        if (flatten) {
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_fe_yaw_title),
+                description = stringResource(R.string.settings_blindspot_fe_yaw_desc),
+                value = feYaw.toFloat(),
+                onValueChange = {
+                    feYaw = it.roundToInt()
+                    // Written while dragging: a showing preview follows the slider live.
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_FE_YAW, feYaw).apply()
+                },
+                valueRange = -90f..90f,
+                valueLabel = "${feYaw}°",
+                steps = (90 - (-90)) - 1,
+                enabled = enabled,
+            )
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_fe_pitch_title),
+                description = stringResource(R.string.settings_blindspot_fe_pitch_desc),
+                value = fePitch.toFloat(),
+                onValueChange = {
+                    fePitch = it.roundToInt()
+                    // Written while dragging: a showing preview follows the slider live.
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_FE_PITCH, fePitch).apply()
+                },
+                valueRange = -60f..80f,
+                valueLabel = "${fePitch}°",
+                steps = (80 - (-60)) - 1,
+                enabled = enabled,
+            )
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_fe_roll_title),
+                description = stringResource(R.string.settings_blindspot_fe_roll_desc),
+                value = feRoll.toFloat(),
+                onValueChange = {
+                    feRoll = it.roundToInt()
+                    // Written while dragging: a showing preview follows the slider live.
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_FE_ROLL, feRoll).apply()
+                },
+                valueRange = -45f..45f,
+                valueLabel = "${feRoll}°",
+                steps = (45 - (-45)) - 1,
+                enabled = enabled,
+            )
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_fe_view_title),
+                description = stringResource(R.string.settings_blindspot_fe_view_desc),
+                value = feView.toFloat(),
+                onValueChange = {
+                    feView = it.roundToInt()
+                    // Written while dragging: a showing preview follows the slider live.
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_FE_VIEW, feView).apply()
+                },
+                valueRange = 30f..150f,
+                valueLabel = "${feView}°",
+                steps = (150 - (30)) - 1,
+                enabled = enabled,
+            )
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_fe_lens_title),
+                description = stringResource(R.string.settings_blindspot_fe_lens_desc),
+                value = feLens.toFloat(),
+                onValueChange = {
+                    feLens = it.roundToInt()
+                    // Written while dragging: a showing preview follows the slider live.
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_FE_LENS, feLens).apply()
+                },
+                valueRange = 120f..260f,
+                valueLabel = "${feLens}°",
+                steps = (260 - (120)) - 1,
+                enabled = enabled,
+            )
+            SettingDivider()
+            SettingActionRow(
+                title = stringResource(R.string.settings_blindspot_fe_reset_title),
+                buttonLabel = stringResource(R.string.settings_blindspot_fe_reset_button),
+                onClick = {
+                    feYaw = BlindSpotPreferences.DEFAULT_FE_YAW
+                    fePitch = BlindSpotPreferences.DEFAULT_FE_PITCH
+                    feRoll = BlindSpotPreferences.DEFAULT_FE_ROLL
+                    feView = BlindSpotPreferences.DEFAULT_FE_VIEW
+                    feLens = BlindSpotPreferences.DEFAULT_FE_LENS
+                    prefs.edit()
+                        .putInt(BlindSpotPreferences.KEY_FE_YAW, feYaw)
+                        .putInt(BlindSpotPreferences.KEY_FE_PITCH, fePitch)
+                        .putInt(BlindSpotPreferences.KEY_FE_ROLL, feRoll)
+                        .putInt(BlindSpotPreferences.KEY_FE_VIEW, feView)
+                        .putInt(BlindSpotPreferences.KEY_FE_LENS, feLens)
+                        .apply()
+                },
+                enabled = enabled,
+            )
+        } else {
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_zoom_title),
+                description = stringResource(R.string.settings_blindspot_zoom_desc),
+                value = cropZoomPct.toFloat(),
+                onValueChange = { cropZoomPct = it.roundToInt() },
+                valueRange = BlindSpotCrop.MIN_ZOOM_PCT.toFloat()..BlindSpotCrop.MAX_ZOOM_PCT.toFloat(),
+                valueLabel = "${cropZoomPct}%",
+                steps = (BlindSpotCrop.MAX_ZOOM_PCT - BlindSpotCrop.MIN_ZOOM_PCT) / 10 - 1,
+                enabled = enabled,
+                onValueChangeFinished = {
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_ZOOM_PCT, cropZoomPct).apply()
+                },
+            )
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_aim_x_title),
+                description = stringResource(R.string.settings_blindspot_aim_x_desc),
+                value = cropXPct.toFloat(),
+                onValueChange = { cropXPct = it.roundToInt() },
+                valueRange = -100f..100f,
+                valueLabel = "$cropXPct",
+                steps = 200 / 5 - 1,
+                enabled = enabled,
+                onValueChangeFinished = {
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_X_PCT, cropXPct).apply()
+                },
+            )
+            SettingDivider()
+            SettingSliderRow(
+                title = stringResource(R.string.settings_blindspot_aim_y_title),
+                description = stringResource(R.string.settings_blindspot_aim_y_desc),
+                value = cropYPct.toFloat(),
+                onValueChange = { cropYPct = it.roundToInt() },
+                valueRange = -100f..100f,
+                valueLabel = "$cropYPct",
+                steps = 200 / 5 - 1,
+                enabled = enabled,
+                onValueChangeFinished = {
+                    prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_Y_PCT, cropYPct).apply()
+                },
+            )
+        }
         SettingDivider()
-        SettingSliderRow(
-            title = stringResource(R.string.settings_blindspot_aim_x_title),
-            description = stringResource(R.string.settings_blindspot_aim_x_desc),
-            value = cropXPct.toFloat(),
-            onValueChange = { cropXPct = it.roundToInt() },
-            valueRange = -100f..100f,
-            valueLabel = "$cropXPct",
-            steps = 200 / 5 - 1,
+        SettingActionRow(
+            title = stringResource(R.string.settings_blindspot_preview_title),
+            description = stringResource(R.string.settings_blindspot_preview_desc),
+            buttonLabel = stringResource(R.string.settings_blindspot_preview_left),
+            onClick = { BlindSpotPreview.request(BlindSpotSide.LEFT) },
+            secondButtonLabel = stringResource(R.string.settings_blindspot_preview_right),
+            onSecondClick = { BlindSpotPreview.request(BlindSpotSide.RIGHT) },
             enabled = enabled,
-            onValueChangeFinished = {
-                prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_X_PCT, cropXPct).apply()
-            },
-        )
-        SettingDivider()
-        SettingSliderRow(
-            title = stringResource(R.string.settings_blindspot_aim_y_title),
-            description = stringResource(R.string.settings_blindspot_aim_y_desc),
-            value = cropYPct.toFloat(),
-            onValueChange = { cropYPct = it.roundToInt() },
-            valueRange = -100f..100f,
-            valueLabel = "$cropYPct",
-            steps = 200 / 5 - 1,
-            enabled = enabled,
-            onValueChangeFinished = {
-                prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_Y_PCT, cropYPct).apply()
-            },
         )
         SettingDivider()
         SettingActionRow(

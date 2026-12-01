@@ -64,6 +64,19 @@ class BlindSpotPreferences @Inject constructor(
             prefs.getInt(KEY_CROP_Y_PCT, 0),
         )
 
+    /** Flatten the fisheye on the GPU instead of the plain crop; on by default in this build. */
+    val flatten: Boolean get() = prefs.getBoolean(KEY_FLATTEN, true)
+
+    /** Aim of the flat view; read on every frame, so a slider moves a showing picture. */
+    val fisheyeView: FisheyeView
+        get() = FisheyeView(
+            yawDeg = prefs.getInt(KEY_FE_YAW, DEFAULT_FE_YAW).toFloat(),
+            pitchDeg = prefs.getInt(KEY_FE_PITCH, DEFAULT_FE_PITCH).toFloat(),
+            rollDeg = prefs.getInt(KEY_FE_ROLL, DEFAULT_FE_ROLL).toFloat(),
+            viewDeg = prefs.getInt(KEY_FE_VIEW, DEFAULT_FE_VIEW).toFloat(),
+            lensDeg = prefs.getInt(KEY_FE_LENS, DEFAULT_FE_LENS).toFloat(),
+        )
+
     companion object {
         const val PREFS_NAME = "blind_spot"
         const val KEY_ENABLED = "enabled"
@@ -83,6 +96,17 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_CROP_X_PCT = "crop_x_pct"
         const val KEY_CROP_Y_PCT = "crop_y_pct"
         const val DEFAULT_CROP_ZOOM_PCT = 100
+        const val KEY_FLATTEN = "fisheye_flatten"
+        const val KEY_FE_YAW = "fisheye_yaw"
+        const val KEY_FE_PITCH = "fisheye_pitch"
+        const val KEY_FE_ROLL = "fisheye_roll"
+        const val KEY_FE_VIEW = "fisheye_view"
+        const val KEY_FE_LENS = "fisheye_lens"
+        const val DEFAULT_FE_YAW = -55
+        const val DEFAULT_FE_PITCH = 30
+        const val DEFAULT_FE_ROLL = 0
+        const val DEFAULT_FE_VIEW = 90
+        const val DEFAULT_FE_LENS = 190
 
         /** Position is stored in absolute pixels, so "never placed" needs its own value. */
         const val UNSET_PX = -1
