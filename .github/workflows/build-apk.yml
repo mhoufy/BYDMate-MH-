@@ -16,6 +16,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      # Optional: a repository secret MOD_KEYSTORE_B64 (base64 of a PKCS12 key, alias androiddebugkey,
+      # password android) makes every build signed the same, so updates install over each other.
+      - name: Restore signing key
+        env:
+          KEY_B64: ${{ secrets.MOD_KEYSTORE_B64 }}
+        if: env.KEY_B64 != ''
+        run: echo "$KEY_B64" | base64 -d > app/mod-signing.p12
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
