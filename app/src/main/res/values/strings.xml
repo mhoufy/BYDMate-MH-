@@ -1585,6 +1585,14 @@
     <string name="settings_blindspot_pip_width_desc">Ширина окошка на главном экране в % от ширины экрана</string>
     <string name="settings_blindspot_rotate_title">Окно камеры вертикально</string>
     <string name="settings_blindspot_rotate_desc">Картинка повернута на 90°, окно стоит вертикально, как зеркало</string>
+    <string name="settings_blindspot_square_title">Квадратное окно камеры</string>
+    <string name="settings_blindspot_square_desc">Окно такой же высоты, как ширины, вместо 16:9</string>
+    <string name="settings_blindspot_zoom_title">Увеличение камеры</string>
+    <string name="settings_blindspot_zoom_desc">Показывает меньшую часть картинки «рыбий глаз», крупнее. Применяется при следующем показе камеры</string>
+    <string name="settings_blindspot_aim_x_title">Наведение: вперёд / назад</string>
+    <string name="settings_blindspot_aim_x_desc">Сдвигает показанную часть вдоль машины. На правой камере минус — к задней части; левая камера сдвигается зеркально</string>
+    <string name="settings_blindspot_aim_y_title">Наведение: вверх / вниз</string>
+    <string name="settings_blindspot_aim_y_desc">Сдвигает показанную часть вверх (минус) или вниз (плюс)</string>
     <string name="settings_blindspot_position_title">Положение окошка</string>
     <string name="settings_blindspot_position_desc">Правая камера. Показывает пустое окошко поверх экрана: перетащите его пальцем туда, где будет камера</string>
     <string name="settings_blindspot_position_button">Настроить положение</string>

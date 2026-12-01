@@ -12,7 +12,7 @@ import javax.inject.Singleton
 import kotlin.math.roundToInt
 
 /** Shape of a main-screen camera window: the width slider plus the upright flag (#207). */
-data class PipShape(val widthPct: Int, val rotated: Boolean)
+data class PipShape(val widthPct: Int, val rotated: Boolean, val square: Boolean = false)
 
 /**
  * Blind-spot feature settings. The settings card writes the same SharedPreferences file
@@ -51,7 +51,18 @@ class BlindSpotPreferences @Inject constructor(
     /** Opt-in (#207): portrait main-screen windows with the picture turned 90°, like a mirror. */
     val pipRotate90: Boolean get() = prefs.getBoolean(KEY_PIP_ROTATE_90, false)
 
-    val pipShape: PipShape get() = PipShape(pipWidthPct, pipRotate90)
+    /** Opt-in: a square main-screen window instead of 16:9. */
+    val pipSquare: Boolean get() = prefs.getBoolean(KEY_PIP_SQUARE, false)
+
+    val pipShape: PipShape get() = PipShape(pipWidthPct, pipRotate90, pipSquare)
+
+    /** Slice of the fisheye the windows show: zoom and where it is aimed. */
+    val cropAim: CropAim
+        get() = CropAim(
+            prefs.getInt(KEY_CROP_ZOOM_PCT, DEFAULT_CROP_ZOOM_PCT),
+            prefs.getInt(KEY_CROP_X_PCT, 0),
+            prefs.getInt(KEY_CROP_Y_PCT, 0),
+        )
 
     companion object {
         const val PREFS_NAME = "blind_spot"
@@ -67,6 +78,11 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_BOTH_ON_CLUSTER = "both_on_cluster"
         const val KEY_PIP_ROTATE_90 = "pip_rotate_90"
         const val KEY_MAX_SHOW_SEC = "max_show_sec"
+        const val KEY_PIP_SQUARE = "pip_square"
+        const val KEY_CROP_ZOOM_PCT = "crop_zoom_pct"
+        const val KEY_CROP_X_PCT = "crop_x_pct"
+        const val KEY_CROP_Y_PCT = "crop_y_pct"
+        const val DEFAULT_CROP_ZOOM_PCT = 100
 
         /** Position is stored in absolute pixels, so "never placed" needs its own value. */
         const val UNSET_PX = -1
@@ -92,14 +108,14 @@ class BlindSpotPreferences @Inject constructor(
         }
 
         /**
-         * 16:9 window sized to [widthPct] % of the display width, upright (#207) or not.
+         * 16:9 (or square) window sized to [widthPct] % of the display width, upright (#207) or not.
          * An upright window is as tall as a flat one is wide, so a wide slider would run it off
          * the top and bottom of the screen: it is then scaled down whole, keeping 16:9, to
          * exactly the display height.
          */
         fun pipSize(displayW: Int, displayH: Int, shape: PipShape): Size {
             val width = (displayW * shape.widthPct / 100f).roundToInt()
-            val height = width * 9 / 16
+            val height = if (shape.square) width else width * 9 / 16
             val size = if (shape.rotated) Size(height, width) else Size(width, height)
             if (size.height <= displayH || displayH <= 0) return size
             return Size((size.width * displayH.toFloat() / size.height).roundToInt(), displayH)

@@ -1437,6 +1437,14 @@
     <string name="settings_blindspot_pip_width_desc">Largura da janelinha na tela principal em % da largura da tela</string>
     <string name="settings_blindspot_rotate_title">Janela da câmera na vertical</string>
     <string name="settings_blindspot_rotate_desc">A imagem gira 90° e a janela fica em pé, como um espelho</string>
+    <string name="settings_blindspot_square_title">Square camera window</string>
+    <string name="settings_blindspot_square_desc">The window is as tall as it is wide instead of 16:9</string>
+    <string name="settings_blindspot_zoom_title">Camera zoom</string>
+    <string name="settings_blindspot_zoom_desc">Shows a smaller part of the fisheye picture, bigger. Applies the next time the camera shows</string>
+    <string name="settings_blindspot_aim_x_title">Camera aim: front / rear</string>
+    <string name="settings_blindspot_aim_x_desc">Moves the shown part along the car. On the right camera, minus is towards the rear; the left camera follows mirrored</string>
+    <string name="settings_blindspot_aim_y_title">Camera aim: up / down</string>
+    <string name="settings_blindspot_aim_y_desc">Moves the shown part up (minus) or down (plus)</string>
     <string name="settings_blindspot_position_title">Posição da janelinha</string>
     <string name="settings_blindspot_position_desc">Câmera direita. Mostra uma janelinha vazia sobre a tela: arraste com o dedo até onde a câmera deve ficar</string>
     <string name="settings_blindspot_position_button">Ajustar a posição</string>

@@ -39,6 +39,16 @@ android {
     }
 
     signingConfigs {
+        // Personal mod: one fixed debug key, so every CI build installs over the previous one.
+        getByName("debug") {
+            val modKey = file("mod-signing.p12")
+            if (modKey.exists()) {
+                storeFile = modKey
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (keystorePropsFile.exists()) {
             create("release") {
                 storeFile = file(keystoreProps.getProperty("storeFile"))

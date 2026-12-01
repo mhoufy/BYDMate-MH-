@@ -1092,6 +1092,8 @@ class BlindSpotController @Inject constructor(
             val view = container ?: return true
             val p = params ?: return true
             if (this.shown == shown) return true
+            // Pick up a zoom or aim the driver changed since the window was made.
+            if (shown) textureView?.let { applyCrop(it.width, it.height) }
             val previous = p.x
             p.x = if (shown) shownX else hiddenX
             return runCatching { wm?.updateViewLayout(view, p) }
@@ -1253,7 +1255,7 @@ class BlindSpotController @Inject constructor(
         private fun applyCrop(width: Int, height: Int) {
             if (width <= 0 || height <= 0) return
             val view = textureView ?: return
-            view.setTransform(BlindSpotCrop.cropMatrix(rotated, side, width, height))
+            view.setTransform(BlindSpotCrop.cropMatrix(rotated, side, width, height, prefs.cropAim))
         }
     }
 

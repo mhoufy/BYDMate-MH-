@@ -2,6 +2,7 @@ package com.bydmate.app.ui.settings
 
 import android.content.Context
 import android.provider.Settings as AndroidSettings
+import com.bydmate.app.camera.BlindSpotCrop
 import com.bydmate.app.camera.BlindSpotOverlayAccess
 import com.bydmate.app.camera.BlindSpotPositionOverlay
 import com.bydmate.app.camera.BlindSpotPreferences
@@ -760,6 +761,15 @@ private fun BlindSpotCard() {
     var bothOnMain by remember {
         mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_BOTH_ON_MAIN, false))
     }
+    var pipSquare by remember {
+        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_PIP_SQUARE, false))
+    }
+    var cropZoomPct by remember {
+        mutableStateOf(prefs.getInt(
+            BlindSpotPreferences.KEY_CROP_ZOOM_PCT, BlindSpotPreferences.DEFAULT_CROP_ZOOM_PCT))
+    }
+    var cropXPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_X_PCT, 0)) }
+    var cropYPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_Y_PCT, 0)) }
     var bothOnCluster by remember {
         mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_BOTH_ON_CLUSTER, false))
     }
@@ -913,6 +923,61 @@ private fun BlindSpotCard() {
                 if (placing != null) positionOverlay.refreshSize()
             },
             enabled = enabled,
+        )
+        SettingDivider()
+        SettingToggleRow(
+            title = stringResource(R.string.settings_blindspot_square_title),
+            traceId = "blindspot_square",
+            description = stringResource(R.string.settings_blindspot_square_desc),
+            checked = pipSquare,
+            onCheckedChange = {
+                pipSquare = it
+                prefs.edit().putBoolean(BlindSpotPreferences.KEY_PIP_SQUARE, it).apply()
+                if (placing != null) positionOverlay.refreshSize()
+            },
+            enabled = enabled,
+        )
+        SettingDivider()
+        SettingSliderRow(
+            title = stringResource(R.string.settings_blindspot_zoom_title),
+            description = stringResource(R.string.settings_blindspot_zoom_desc),
+            value = cropZoomPct.toFloat(),
+            onValueChange = { cropZoomPct = it.roundToInt() },
+            valueRange = BlindSpotCrop.MIN_ZOOM_PCT.toFloat()..BlindSpotCrop.MAX_ZOOM_PCT.toFloat(),
+            valueLabel = "${cropZoomPct}%",
+            steps = (BlindSpotCrop.MAX_ZOOM_PCT - BlindSpotCrop.MIN_ZOOM_PCT) / 10 - 1,
+            enabled = enabled,
+            onValueChangeFinished = {
+                prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_ZOOM_PCT, cropZoomPct).apply()
+            },
+        )
+        SettingDivider()
+        SettingSliderRow(
+            title = stringResource(R.string.settings_blindspot_aim_x_title),
+            description = stringResource(R.string.settings_blindspot_aim_x_desc),
+            value = cropXPct.toFloat(),
+            onValueChange = { cropXPct = it.roundToInt() },
+            valueRange = -100f..100f,
+            valueLabel = "$cropXPct",
+            steps = 200 / 5 - 1,
+            enabled = enabled,
+            onValueChangeFinished = {
+                prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_X_PCT, cropXPct).apply()
+            },
+        )
+        SettingDivider()
+        SettingSliderRow(
+            title = stringResource(R.string.settings_blindspot_aim_y_title),
+            description = stringResource(R.string.settings_blindspot_aim_y_desc),
+            value = cropYPct.toFloat(),
+            onValueChange = { cropYPct = it.roundToInt() },
+            valueRange = -100f..100f,
+            valueLabel = "$cropYPct",
+            steps = 200 / 5 - 1,
+            enabled = enabled,
+            onValueChangeFinished = {
+                prefs.edit().putInt(BlindSpotPreferences.KEY_CROP_Y_PCT, cropYPct).apply()
+            },
         )
         SettingDivider()
         SettingActionRow(
