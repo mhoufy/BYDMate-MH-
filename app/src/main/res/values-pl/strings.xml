@@ -1581,14 +1581,6 @@
     <string name="settings_blindspot_pip_width_desc" formatted="false">Szerokość okienka na ekranie głównym w % szerokości ekranu</string>
     <string name="settings_blindspot_rotate_title">Pionowe okno kamery</string>
     <string name="settings_blindspot_rotate_desc">Obraz obrócony o 90°, okno stoi pionowo jak lusterko</string>
-    <string name="settings_blindspot_square_title">Square camera window</string>
-    <string name="settings_blindspot_square_desc">The window is as tall as it is wide instead of 16:9</string>
-    <string name="settings_blindspot_zoom_title">Camera zoom</string>
-    <string name="settings_blindspot_zoom_desc">Shows a smaller part of the fisheye picture, bigger. Applies the next time the camera shows</string>
-    <string name="settings_blindspot_aim_x_title">Camera aim: front / rear</string>
-    <string name="settings_blindspot_aim_x_desc">Moves the shown part along the car. On the right camera, minus is towards the rear; the left camera follows mirrored</string>
-    <string name="settings_blindspot_aim_y_title">Camera aim: up / down</string>
-    <string name="settings_blindspot_aim_y_desc">Moves the shown part up (minus) or down (plus)</string>
     <string name="settings_blindspot_position_title">Położenie okienka</string>
     <string name="settings_blindspot_position_desc">Prawa kamera. Pokazuje puste okienko nad ekranem: przeciągnij je palcem tam, gdzie ma być kamera</string>
     <string name="settings_blindspot_position_button">Ustaw położenie</string>

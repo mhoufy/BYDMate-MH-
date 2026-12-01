@@ -1545,14 +1545,6 @@
     <string name="settings_blindspot_pip_width_desc">主屏幕小窗的宽度，占屏幕宽度的百分比</string>
     <string name="settings_blindspot_rotate_title">竖向摄像头窗口</string>
     <string name="settings_blindspot_rotate_desc">画面旋转 90°，窗口竖立显示，就像后视镜</string>
-    <string name="settings_blindspot_square_title">Square camera window</string>
-    <string name="settings_blindspot_square_desc">The window is as tall as it is wide instead of 16:9</string>
-    <string name="settings_blindspot_zoom_title">Camera zoom</string>
-    <string name="settings_blindspot_zoom_desc">Shows a smaller part of the fisheye picture, bigger. Applies the next time the camera shows</string>
-    <string name="settings_blindspot_aim_x_title">Camera aim: front / rear</string>
-    <string name="settings_blindspot_aim_x_desc">Moves the shown part along the car. On the right camera, minus is towards the rear; the left camera follows mirrored</string>
-    <string name="settings_blindspot_aim_y_title">Camera aim: up / down</string>
-    <string name="settings_blindspot_aim_y_desc">Moves the shown part up (minus) or down (plus)</string>
     <string name="settings_blindspot_position_title">小窗位置</string>
     <string name="settings_blindspot_position_desc">右侧摄像头。在屏幕上显示一个空白小窗：用手指把它拖到摄像头应该出现的位置</string>
     <string name="settings_blindspot_position_button">调整位置</string>
