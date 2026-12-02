@@ -15,6 +15,11 @@ import kotlin.math.roundToInt
 object GoogleMapsNav {
     const val PACKAGE = "com.google.android.apps.maps"
 
+    /** Google Maps under any of its package names (Maps Go, repackaged installs included). */
+    fun isMapsPackage(pkg: String?): Boolean =
+        pkg != null && (pkg == PACKAGE || (pkg.startsWith("com.google.android.apps.maps")) ||
+            (pkg.contains("google") && pkg.contains("maps")))
+
     data class Fields(
         val distanceMeters: Int,
         val instruction: String,

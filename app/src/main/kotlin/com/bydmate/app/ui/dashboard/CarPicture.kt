@@ -24,6 +24,32 @@ object CarPicture {
     private const val FILE_NAME = "dashboard_car.png"
     private const val PREFS = "car_picture"
     private const val KEY_STAMP = "stamp"
+    private const val KEY_PRESET = "preset"
+    const val PRESET_DEFAULT = "default"
+    const val PRESET_CUSTOM = "custom"
+
+    /** Built-in cars: preference value -> picture (background already removed). */
+    val PRESETS: List<Pair<String, Int>> = listOf(
+        "sealion06" to com.bydmate.app.R.drawable.car_sealion06,
+        "songplus" to com.bydmate.app.R.drawable.car_songplus,
+        "songl" to com.bydmate.app.R.drawable.car_songl,
+    )
+
+    fun preset(context: Context): String {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PRESET, null)
+        return p ?: if (file(context).exists()) PRESET_CUSTOM else "sealion06"
+    }
+
+    fun setPreset(context: Context, preset: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_PRESET, preset).putLong(KEY_STAMP, System.currentTimeMillis()).apply()
+    }
+
+    /** Drawable for the chosen built-in car or the stock picture; null when the custom photo is chosen. */
+    fun drawableRes(context: Context): Int? = when (val p = preset(context)) {
+        PRESET_CUSTOM -> if (file(context).exists()) null else com.bydmate.app.R.drawable.leopard3
+        else -> PRESETS.firstOrNull { it.first == p }?.second ?: com.bydmate.app.R.drawable.leopard3
+    }
     private const val MAX_SIDE = 1400
     /** Sum of |ΔR|+|ΔG|+|ΔB| still counted as the background colour. */
     private const val BG_TOLERANCE = 25
@@ -43,8 +69,7 @@ object CarPicture {
     }.getOrNull()
 
     fun reset(context: Context) {
-        file(context).delete()
-        touch(context)
+        setPreset(context, PRESET_DEFAULT)
     }
 
     /** Imports a photo from [open]; false when it could not be read. */
@@ -64,7 +89,7 @@ object CarPicture {
         }
         val result = cropToContent(removeBackground(sized))
         file(context).outputStream().use { result.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        touch(context)
+        setPreset(context, PRESET_CUSTOM)
         true
     }.onFailure { Log.w(TAG, "import failed: ${it.message}") }.getOrDefault(false)
 
@@ -74,11 +99,6 @@ object CarPicture {
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val f = DOWNLOAD_NAMES.map { File(dir, it) }.firstOrNull { it.canRead() } ?: return false
         return import(context) { f.inputStream() }
-    }
-
-    private fun touch(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong(KEY_STAMP, System.currentTimeMillis()).apply()
     }
 
     /** Flood fill from the edges over pixels close to the edge colour; those become transparent. */

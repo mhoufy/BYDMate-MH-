@@ -38,6 +38,20 @@ object GoogleMapsA11yFeed {
     @Volatile private var lastFields: GoogleMapsNav.Fields? = null
     @Volatile private var lastFeedMs = 0L
 
+    @Volatile private var mapsPackage = ""
+    // Apps the accessibility service heard from lately, newest first: shows the real package
+    // name of a repackaged Google Maps when nothing matches.
+    private val recentApps = ArrayDeque<String>()
+
+    @Synchronized private fun noteApp(pkg: String) {
+        if (recentApps.firstOrNull() == pkg) return
+        recentApps.remove(pkg)
+        recentApps.addFirst(pkg)
+        while (recentApps.size > 10) recentApps.removeLast()
+    }
+
+    @Synchronized private fun recentAppsText(): String = recentApps.joinToString(", ")
+
     /** Plain-text status for the Settings check, newest facts first. */
     fun status(nowMs: Long = System.currentTimeMillis()): String {
         fun ago(ms: Long) = if (ms == 0L) "never" else "${(nowMs - ms) / 1000}s ago"
@@ -45,7 +59,8 @@ object GoogleMapsA11yFeed {
         return buildString {
             appendLine("HUD reader on: ${NavA11yFeed.enabled}")
             appendLine("Accessibility service connected: ${service != null}")
-            appendLine("Google Maps events: $events (last ${ago(lastEventMs)})")
+            appendLine("Google Maps events: $events (last ${ago(lastEventMs)}) ${mapsPackage}")
+            appendLine("Apps seen recently: ${recentAppsText().ifEmpty { "none" }}")
             appendLine("Screen read: ${ago(lastRootMs)}; window not found: ${ago(lastNoRootMs)}")
             appendLine("Parsed: ${lastFields ?: "nothing recognised"} (fed to HUD ${ago(lastFeedMs)})")
             appendLine("HUD guidance: active=${hub.active} maneuver=${hub.maneuverGaode} dist=${hub.distanceMeters} road=${hub.road}")
@@ -56,15 +71,18 @@ object GoogleMapsA11yFeed {
 
     fun onEvent(service: AccessibilityService, event: AccessibilityEvent?) {
         this.service = service
-        if (event?.packageName?.toString() == GoogleMapsNav.PACKAGE) {
+        val pkg = event?.packageName?.toString()
+        if (pkg != null) noteApp(pkg)
+        if (GoogleMapsNav.isMapsPackage(pkg)) {
             events++
             lastEventMs = System.currentTimeMillis()
+            mapsPackage = pkg!!
         }
         if (!NavA11yFeed.enabled) {
             stopTimer()
             return
         }
-        if (event?.packageName?.toString() != GoogleMapsNav.PACKAGE) return
+        if (!GoogleMapsNav.isMapsPackage(pkg)) return
         startTimer()
         val now = System.currentTimeMillis()
         if (now - lastReadMs < DEBOUNCE_MS) return
@@ -125,7 +143,7 @@ object GoogleMapsA11yFeed {
 
     private fun findRoot(service: AccessibilityService): AccessibilityNodeInfo? {
         val active = runCatching { service.rootInActiveWindow }.getOrNull()
-        if (active?.packageName?.toString() == GoogleMapsNav.PACKAGE) return active
+        if (GoogleMapsNav.isMapsPackage(active?.packageName?.toString())) return active
         @Suppress("DEPRECATION") runCatching { active?.recycle() }
         val windows = runCatching {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -137,7 +155,7 @@ object GoogleMapsA11yFeed {
         }.getOrNull() ?: return null
         for (w in windows) {
             val root = runCatching { w.root }.getOrNull() ?: continue
-            if (root.packageName?.toString() == GoogleMapsNav.PACKAGE) return root
+            if (GoogleMapsNav.isMapsPackage(root.packageName?.toString())) return root
             @Suppress("DEPRECATION") runCatching { root.recycle() }
         }
         return null

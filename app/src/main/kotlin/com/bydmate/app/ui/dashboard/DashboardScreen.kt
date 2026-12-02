@@ -153,9 +153,11 @@ fun DashboardScreen(
                 val contentMinHeight = with(density) { (constraints.maxHeight + glowRoomPx).toDp() }
                 // Ghost car background: the owner's own photo when one was chosen in Settings.
                 val carContext = LocalContext.current
-                val customCar = remember(CarPicture.stamp(carContext)) { CarPicture.load(carContext) }
+                val carStamp = CarPicture.stamp(carContext)
+                val carRes = remember(carStamp) { CarPicture.drawableRes(carContext) }
+                val customCar = remember(carStamp) { if (carRes == null) CarPicture.load(carContext) else null }
                 Image(
-                    painter = customCar?.let { BitmapPainter(it) } ?: painterResource(R.drawable.leopard3),
+                    painter = customCar?.let { BitmapPainter(it) } ?: painterResource(carRes ?: R.drawable.leopard3),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()

@@ -33,7 +33,7 @@
     <string name="settings_blindspot_mirror_title">Mirror image</string>
     <string name="settings_blindspot_mirror_desc">Flips the picture left-right like a side mirror: the car body shows on the inner side (left camera: right edge, right camera: left edge)</string>
     <string name="settings_car_picture_title">Dashboard car picture</string>
-    <string name="settings_car_picture_desc">Your own car behind the battery gauge. Pick a side photo; a plain background is removed. Without a file picker, put car.jpg or car.png in the Download folder and tap Choose</string>
+    <string name="settings_car_picture_desc">The car behind the battery gauge: pick a built-in one or your own photo (a plain background is removed). Without a file picker, put car.jpg or car.png in the Download folder and tap Choose photo</string>
     <string name="settings_car_picture_choose">Choose photo</string>
     <string name="settings_car_picture_default">Default</string>
     <string name="settings_car_picture_done">Car picture updated</string>
@@ -41,4 +41,5 @@
     <string name="settings_gmaps_check_title">Google Maps HUD check</string>
     <string name="settings_gmaps_check_desc">Shows what BYDMate reads from the Google Maps screen. Start navigation in Google Maps, come back here and tap Check</string>
     <string name="settings_gmaps_check_button">Check</string>
+    <string name="settings_car_picture_custom">My photo</string>
 </resources>

@@ -4,7 +4,10 @@ import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,17 +37,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Dashboard car picture: the owner's own photo instead of the stock one (personal build). */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun CarPictureCard() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var custom by remember { mutableStateOf(CarPicture.hasCustom(context)) }
+    var preset by remember { mutableStateOf(CarPicture.preset(context)) }
     val done = stringResource(R.string.settings_car_picture_done)
     val failed = stringResource(R.string.settings_car_picture_failed)
 
     fun finish(ok: Boolean) {
-        custom = CarPicture.hasCustom(context)
+        preset = CarPicture.preset(context)
         Toast.makeText(context, if (ok) done else failed, Toast.LENGTH_LONG).show()
+    }
+
+    fun choose(p: String) {
+        CarPicture.setPreset(context, p)
+        preset = p
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -53,6 +65,13 @@ internal fun CarPictureCard() {
             finish(ok)
         }
     }
+
+    val names = mapOf(
+        CarPicture.PRESET_DEFAULT to stringResource(R.string.settings_car_picture_default),
+        "sealion06" to "Sea Lion 06",
+        "songplus" to "Song Plus",
+        "songl" to "Song L",
+    )
 
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -78,16 +97,23 @@ internal fun CarPictureCard() {
                         }
                     }
                 },
-                secondButtonLabel = if (custom) stringResource(R.string.settings_car_picture_default) else null,
-                onSecondClick = if (custom) {
-                    {
-                        CarPicture.reset(context)
-                        custom = false
-                    }
-                } else {
-                    null
-                },
             )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            ) {
+                val options = names.keys.toMutableList()
+                if (CarPicture.hasCustom(context)) options += CarPicture.PRESET_CUSTOM
+                options.forEach { p ->
+                    FilterChip(
+                        selected = preset == p,
+                        onClick = { choose(p) },
+                        label = {
+                            Text(names[p] ?: stringResource(R.string.settings_car_picture_custom))
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -115,13 +141,13 @@ internal fun GoogleMapsHudCheckCard() {
             onDismissRequest = { text = null },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = { text = null }) {
-                    androidx.compose.material3.Text("OK")
+                    Text("OK")
                 }
             },
-            title = { androidx.compose.material3.Text(stringResource(R.string.settings_gmaps_check_title)) },
+            title = { Text(stringResource(R.string.settings_gmaps_check_title)) },
             text = {
                 Box(Modifier.verticalScroll(rememberScrollState())) {
-                    androidx.compose.material3.Text(status, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text(status, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             },
         )
