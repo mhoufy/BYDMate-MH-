@@ -4,7 +4,10 @@ import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -86,5 +89,41 @@ internal fun CarPictureCard() {
                 },
             )
         }
+    }
+}
+
+/** Personal build: shows what the Google Maps screen reader sees, for HUD troubleshooting. */
+@Composable
+internal fun GoogleMapsHudCheckCard() {
+    var text by remember { mutableStateOf<String?>(null) }
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+            SettingActionRow(
+                title = stringResource(R.string.settings_gmaps_check_title),
+                description = stringResource(R.string.settings_gmaps_check_desc),
+                buttonLabel = stringResource(R.string.settings_gmaps_check_button),
+                onClick = { text = com.bydmate.app.navdata.GoogleMapsA11yFeed.status() },
+            )
+        }
+    }
+    text?.let { status ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { text = null },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { text = null }) {
+                    androidx.compose.material3.Text("OK")
+                }
+            },
+            title = { androidx.compose.material3.Text(stringResource(R.string.settings_gmaps_check_title)) },
+            text = {
+                Box(Modifier.verticalScroll(rememberScrollState())) {
+                    androidx.compose.material3.Text(status, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                }
+            },
+        )
     }
 }

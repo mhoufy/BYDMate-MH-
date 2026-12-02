@@ -29,18 +29,50 @@ object GoogleMapsA11yFeed {
     @Volatile private var timer: Handler? = null
     @Volatile private var service: AccessibilityService? = null
 
+    // What the check button in Settings shows: the last thing this reader saw and did.
+    @Volatile private var events = 0L
+    @Volatile private var lastEventMs = 0L
+    @Volatile private var lastRootMs = 0L
+    @Volatile private var lastNoRootMs = 0L
+    @Volatile private var lastTexts: List<String> = emptyList()
+    @Volatile private var lastFields: GoogleMapsNav.Fields? = null
+    @Volatile private var lastFeedMs = 0L
+
+    /** Plain-text status for the Settings check, newest facts first. */
+    fun status(nowMs: Long = System.currentTimeMillis()): String {
+        fun ago(ms: Long) = if (ms == 0L) "never" else "${(nowMs - ms) / 1000}s ago"
+        val hub = NavGuidanceHub.snapshot(nowMs)
+        return buildString {
+            appendLine("HUD reader on: ${NavA11yFeed.enabled}")
+            appendLine("Accessibility service connected: ${service != null}")
+            appendLine("Google Maps events: $events (last ${ago(lastEventMs)})")
+            appendLine("Screen read: ${ago(lastRootMs)}; window not found: ${ago(lastNoRootMs)}")
+            appendLine("Parsed: ${lastFields ?: "nothing recognised"} (fed to HUD ${ago(lastFeedMs)})")
+            appendLine("HUD guidance: active=${hub.active} maneuver=${hub.maneuverGaode} dist=${hub.distanceMeters} road=${hub.road}")
+            appendLine("Screen texts (${lastTexts.size}):")
+            lastTexts.take(40).forEachIndexed { i, t -> appendLine("${i + 1}. ${t.take(120)}") }
+        }
+    }
+
     fun onEvent(service: AccessibilityService, event: AccessibilityEvent?) {
+        this.service = service
+        if (event?.packageName?.toString() == GoogleMapsNav.PACKAGE) {
+            events++
+            lastEventMs = System.currentTimeMillis()
+        }
         if (!NavA11yFeed.enabled) {
             stopTimer()
             return
         }
         if (event?.packageName?.toString() != GoogleMapsNav.PACKAGE) return
-        this.service = service
         startTimer()
         val now = System.currentTimeMillis()
         if (now - lastReadMs < DEBOUNCE_MS) return
         lastReadMs = now
-        val root = findRoot(service) ?: climb(runCatching { event.source }.getOrNull()) ?: return
+        val root = findRoot(service) ?: climb(runCatching { event.source }.getOrNull()) ?: run {
+            lastNoRootMs = now
+            return
+        }
         read(root, now)
     }
 
@@ -52,12 +84,16 @@ object GoogleMapsA11yFeed {
             @Suppress("DEPRECATION") runCatching { root.recycle() }
         }
         val fields = GoogleMapsNav.parseScreen(strings)
+        lastRootMs = now
+        lastTexts = strings.toList()
+        lastFields = fields
         val shape = strings.joinToString(" | ").take(MAX_LOG_CHARS)
         if (shape != lastLogged) {
             lastLogged = shape
             Log.i(TAG, "screen: [$shape] -> $fields")
         }
         fields ?: return
+        lastFeedMs = now
         NavGuidanceHub.update(
             NavGuidance(
                 maneuverGaode = fields.maneuverGaode,

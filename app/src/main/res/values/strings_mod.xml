@@ -38,4 +38,7 @@
     <string name="settings_car_picture_default">Стандартная</string>
     <string name="settings_car_picture_done">Картинка машины обновлена</string>
     <string name="settings_car_picture_failed">Не удалось прочитать фото</string>
+    <string name="settings_gmaps_check_title">Проверка Google Maps для HUD</string>
+    <string name="settings_gmaps_check_desc">Показывает, что BYDMate читает с экрана Google Maps. Запустите навигацию в Google Maps, вернитесь сюда и нажмите «Проверить»</string>
+    <string name="settings_gmaps_check_button">Проверить</string>
 </resources>

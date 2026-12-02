@@ -709,6 +709,8 @@ internal fun DisplaySection() {
 
     CarPictureCard()
 
+    GoogleMapsHudCheckCard()
+
     BlindSpotCard()
 
     // Instrument music card: mirrors Yandex music, which the stock controller leaves blank.

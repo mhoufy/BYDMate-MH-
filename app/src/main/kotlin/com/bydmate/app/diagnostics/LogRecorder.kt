@@ -455,7 +455,7 @@ class LogRecorder internal constructor(
             // only once READ_LOGS is granted AND the app process restarted - the daemon
             // runs under the shell uid), guidance feed transitions, grant self-heal.
             "bydmate_helper:*", "HelperBinderRx:*", "HudIconLoader:*",
-            "NavA11yFeed:*", "NavGuidanceHub:*", "GrantSelfHeal:*",
+            "NavA11yFeed:*", "NavGuidanceHub:*", "GrantSelfHeal:*", "GoogleMapsA11y:*",
             // Amap-channel wave: notification lane + parser tags.
             "MediaSessionListener:*", "NaviNotifLane:*", "NaviNotifParser:*",
             // Listener rebind (#325) and the time zone lock (#379).
