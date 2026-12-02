@@ -32,4 +32,10 @@
     <string name="settings_blindspot_cluster_compact_size_desc">Width as a share of the cluster area</string>
     <string name="settings_blindspot_mirror_title">Mirror image</string>
     <string name="settings_blindspot_mirror_desc">Flips the picture left-right like a side mirror: the car body shows on the inner side (left camera: right edge, right camera: left edge)</string>
+    <string name="settings_car_picture_title">Dashboard car picture</string>
+    <string name="settings_car_picture_desc">Your own car behind the battery gauge. Pick a side photo; a plain background is removed. Without a file picker, put car.jpg or car.png in the Download folder and tap Choose</string>
+    <string name="settings_car_picture_choose">Choose photo</string>
+    <string name="settings_car_picture_default">Default</string>
+    <string name="settings_car_picture_done">Car picture updated</string>
+    <string name="settings_car_picture_failed">Could not read the photo</string>
 </resources>

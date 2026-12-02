@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.dashboard
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -150,9 +151,11 @@ fun DashboardScreen(
                 val density = LocalDensity.current
                 val glowRoomPx = with(density) { GaugeGlowRoom.roundToPx() }
                 val contentMinHeight = with(density) { (constraints.maxHeight + glowRoomPx).toDp() }
-                // Ghost car background
+                // Ghost car background: the owner's own photo when one was chosen in Settings.
+                val carContext = LocalContext.current
+                val customCar = remember(CarPicture.stamp(carContext)) { CarPicture.load(carContext) }
                 Image(
-                    painter = painterResource(R.drawable.leopard3),
+                    painter = customCar?.let { BitmapPainter(it) } ?: painterResource(R.drawable.leopard3),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()

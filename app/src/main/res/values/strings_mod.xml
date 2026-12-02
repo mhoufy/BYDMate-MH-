@@ -32,4 +32,10 @@
     <string name="settings_blindspot_cluster_compact_size_desc">Ширина как доля области приборной панели</string>
     <string name="settings_blindspot_mirror_title">Зеркальное изображение</string>
     <string name="settings_blindspot_mirror_desc">Отражает картинку слева направо, как боковое зеркало: кузов машины виден с внутренней стороны</string>
+    <string name="settings_car_picture_title">Машина на главном экране</string>
+    <string name="settings_car_picture_desc">Ваша машина за индикатором заряда. Выберите фото сбоку; однотонный фон убирается. Без выбора файлов положите car.jpg или car.png в папку Download и нажмите «Выбрать»</string>
+    <string name="settings_car_picture_choose">Выбрать фото</string>
+    <string name="settings_car_picture_default">Стандартная</string>
+    <string name="settings_car_picture_done">Картинка машины обновлена</string>
+    <string name="settings_car_picture_failed">Не удалось прочитать фото</string>
 </resources>
