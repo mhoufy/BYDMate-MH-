@@ -87,7 +87,7 @@ object GoogleMapsA11yFeed {
         val now = System.currentTimeMillis()
         if (now - lastReadMs < DEBOUNCE_MS) return
         lastReadMs = now
-        val root = findRoot(service) ?: climb(runCatching { event.source }.getOrNull()) ?: run {
+        val root = findRoot(service) ?: climb(runCatching { event?.source }.getOrNull()) ?: run {
             lastNoRootMs = now
             return
         }
