@@ -690,7 +690,7 @@ class BlindSpotController @Inject constructor(
      * parked off screen like every hidden window.
      */
     private fun attachClusterWindow(display: Display, label: String, side: BlindSpotSide): PreviewWindow? {
-        val geo = clusterGeometry(display) ?: return null
+        val geo = clusterGeometry(display)?.let { compactClusterGeometry(it, side) } ?: return null
         val params = WindowManager.LayoutParams(
             geo.width, geo.height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -730,6 +730,25 @@ class BlindSpotController @Inject constructor(
             prefs.getInt(ClusterProjectionManager.KEY_HEIGHT_PCT, MAX_PROJECTION_PCT),
             prefs.getInt(ClusterProjectionManager.KEY_OFFSET_X_PCT, CENTER_OFFSET_PCT),
             prefs.getInt(ClusterProjectionManager.KEY_OFFSET_Y_PCT, CENTER_OFFSET_PCT),
+        )
+    }
+
+    /**
+     * Small-window mode: a 4:3 window [BlindSpotPreferences.clusterCompactPct] wide, at the left
+     * edge of the zone for the left camera and at the right edge for the right one, centred
+     * vertically — like the side views some cars show inside their gauges. Off = [geo] as is.
+     */
+    private fun compactClusterGeometry(geo: ClusterGeometry, side: BlindSpotSide): ClusterGeometry {
+        if (!prefs.clusterCompact) return geo
+        val width = (geo.width * prefs.clusterCompactPct / 100f).toInt().coerceAtLeast(1)
+        val height = minOf(geo.height, width * 3 / 4).coerceAtLeast(1)
+        val margin = geo.width / CLUSTER_COMPACT_MARGIN_DIV
+        val x = if (side == BlindSpotSide.RIGHT) geo.xOffset + geo.width - width - margin else geo.xOffset + margin
+        return geo.copy(
+            width = width,
+            height = height,
+            xOffset = x,
+            yOffset = geo.yOffset + (geo.height - height) / 2,
         )
     }
 
@@ -1303,6 +1322,7 @@ class BlindSpotController @Inject constructor(
 
     private companion object {
         /** Turn-signal masks a settings preview stands in for (see blindSpotSignalSide). */
+        const val CLUSTER_COMPACT_MARGIN_DIV = 40
         const val PREVIEW_BLINK_LEFT = 2
         const val PREVIEW_BLINK_RIGHT = 4
 

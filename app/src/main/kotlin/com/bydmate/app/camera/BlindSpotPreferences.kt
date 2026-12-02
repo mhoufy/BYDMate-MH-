@@ -67,6 +67,13 @@ class BlindSpotPreferences @Inject constructor(
     /** Flatten the fisheye on the GPU instead of the plain crop; on by default in this build. */
     val flatten: Boolean get() = prefs.getBoolean(KEY_FLATTEN, true)
 
+    /** Small cluster windows at the cluster's sides (left camera left, right camera right). */
+    val clusterCompact: Boolean get() = prefs.getBoolean(KEY_CLUSTER_COMPACT, false)
+
+    /** Width of a small cluster window, % of the cluster zone width. */
+    val clusterCompactPct: Int
+        get() = prefs.getInt(KEY_CLUSTER_COMPACT_PCT, DEFAULT_CLUSTER_COMPACT_PCT).coerceIn(15, 50)
+
     /** Aim of the flat view; read on every frame, so a slider moves a showing picture. */
     val fisheyeView: FisheyeView
         get() = FisheyeView(
@@ -102,11 +109,15 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_FE_ROLL = "fisheye_roll"
         const val KEY_FE_VIEW = "fisheye_view"
         const val KEY_FE_LENS = "fisheye_lens"
-        const val DEFAULT_FE_YAW = -55
-        const val DEFAULT_FE_PITCH = 30
-        const val DEFAULT_FE_ROLL = 0
-        const val DEFAULT_FE_VIEW = 90
-        const val DEFAULT_FE_LENS = 190
+        // Tuned on the car (2026-12-02).
+        const val DEFAULT_FE_YAW = 44
+        const val DEFAULT_FE_PITCH = 21
+        const val DEFAULT_FE_ROLL = 29
+        const val DEFAULT_FE_VIEW = 98
+        const val DEFAULT_FE_LENS = 195
+        const val KEY_CLUSTER_COMPACT = "cluster_compact"
+        const val KEY_CLUSTER_COMPACT_PCT = "cluster_compact_pct"
+        const val DEFAULT_CLUSTER_COMPACT_PCT = 32
 
         /** Position is stored in absolute pixels, so "never placed" needs its own value. */
         const val UNSET_PX = -1

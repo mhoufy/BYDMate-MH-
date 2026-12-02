@@ -772,6 +772,13 @@ private fun BlindSpotCard() {
     }
     var cropXPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_X_PCT, 0)) }
     var cropYPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_Y_PCT, 0)) }
+    var clusterCompact by remember {
+        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_CLUSTER_COMPACT, false))
+    }
+    var clusterCompactPct by remember {
+        mutableStateOf(prefs.getInt(
+            BlindSpotPreferences.KEY_CLUSTER_COMPACT_PCT, BlindSpotPreferences.DEFAULT_CLUSTER_COMPACT_PCT))
+    }
     var flatten by remember { mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_FLATTEN, true)) }
     var feYaw by remember {
         mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_YAW, BlindSpotPreferences.DEFAULT_FE_YAW))
@@ -1193,6 +1200,34 @@ private fun BlindSpotCard() {
                 },
                 enabled = enabled,
             )
+            SettingDivider()
+            SettingToggleRow(
+                title = stringResource(R.string.settings_blindspot_cluster_compact_title),
+                traceId = "blindspot_cluster_compact",
+                description = stringResource(R.string.settings_blindspot_cluster_compact_desc),
+                checked = clusterCompact,
+                onCheckedChange = {
+                    clusterCompact = it
+                    prefs.edit().putBoolean(BlindSpotPreferences.KEY_CLUSTER_COMPACT, it).apply()
+                },
+                enabled = enabled,
+            )
+            if (clusterCompact) {
+                SettingDivider()
+                SettingSliderRow(
+                    title = stringResource(R.string.settings_blindspot_cluster_compact_size_title),
+                    description = stringResource(R.string.settings_blindspot_cluster_compact_size_desc),
+                    value = clusterCompactPct.toFloat(),
+                    onValueChange = { clusterCompactPct = it.roundToInt() },
+                    valueRange = 15f..50f,
+                    valueLabel = "$clusterCompactPct%",
+                    steps = 50 - 15 - 1,
+                    enabled = enabled,
+                    onValueChangeFinished = {
+                        prefs.edit().putInt(BlindSpotPreferences.KEY_CLUSTER_COMPACT_PCT, clusterCompactPct).apply()
+                    },
+                )
+            }
         }
         SettingDivider()
         SettingToggleRow(

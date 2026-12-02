@@ -74,6 +74,7 @@ enum class DonateEntry { AUTO, SETTINGS }
  *  version" so the auto prompt appears at most once per app version, plus a permanent
  *  opt-out set when the user taps "I already supported". */
 object DonationReminder {
+    private const val PERSONAL_BUILD = true
     private const val PREFS = "donation_prefs"
     private const val KEY_SEEN_VERSION = "donation_seen_version"
     private const val KEY_OPTOUT = "donation_optout"
@@ -81,6 +82,8 @@ object DonationReminder {
     /** True when the auto prompt should show for [currentVersion]: the user has not opted
      *  out and has not already seen it on this version. */
     fun shouldShow(context: Context, currentVersion: String): Boolean {
+        // Personal noncommercial build: no automatic prompt. The settings card still opens it.
+        if (PERSONAL_BUILD) return false
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (p.getBoolean(KEY_OPTOUT, false)) return false
         return p.getString(KEY_SEEN_VERSION, null) != currentVersion

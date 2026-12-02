@@ -26,4 +26,8 @@
     <string name="settings_blindspot_preview_desc">Shows a camera for 30 seconds without the turn signal, so you can adjust it while parked. Not in reverse</string>
     <string name="settings_blindspot_preview_left">Left</string>
     <string name="settings_blindspot_preview_right">Right</string>
+    <string name="settings_blindspot_cluster_compact_title">Small cluster windows</string>
+    <string name="settings_blindspot_cluster_compact_desc">Shows the camera as a small window at the side of the instrument cluster: left camera on the left, right camera on the right. Applies the next time the camera opens</string>
+    <string name="settings_blindspot_cluster_compact_size_title">Small window size</string>
+    <string name="settings_blindspot_cluster_compact_size_desc">Width as a share of the cluster area</string>
 </resources>

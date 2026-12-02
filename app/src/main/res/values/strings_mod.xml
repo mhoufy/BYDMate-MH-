@@ -26,4 +26,8 @@
     <string name="settings_blindspot_preview_desc">Показывает камеру 30 секунд без поворотника, чтобы настроить её на стоянке. Не на задней передаче</string>
     <string name="settings_blindspot_preview_left">Левая</string>
     <string name="settings_blindspot_preview_right">Правая</string>
+    <string name="settings_blindspot_cluster_compact_title">Маленькие окна на приборной панели</string>
+    <string name="settings_blindspot_cluster_compact_desc">Показывает камеру маленьким окном сбоку приборной панели: левая камера слева, правая справа. Применяется при следующем открытии камеры</string>
+    <string name="settings_blindspot_cluster_compact_size_title">Размер маленького окна</string>
+    <string name="settings_blindspot_cluster_compact_size_desc">Ширина как доля области приборной панели</string>
 </resources>
