@@ -10,6 +10,7 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
+import com.bydmate.app.navdata.GoogleMapsNav
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.navdata.NavPackages
 import com.bydmate.app.navdata.UnknownManeuverGate
@@ -102,6 +103,10 @@ class MediaSessionListenerService : NotificationListenerService() {
     // views (waits up to 3 s) - it runs on the lane thread, never here.
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         runCatching {
+            if (sbn.packageName == GoogleMapsNav.PACKAGE) {
+                onGoogleMapsPosted(sbn.notification)
+                return
+            }
             if (sbn.packageName !in NavPackages.GUIDANCE_SOURCES) return
             val notification = sbn.notification
             val pkg = sbn.packageName
@@ -128,6 +133,11 @@ class MediaSessionListenerService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn == null) return
         runCatching {
+            if (sbn.packageName == GoogleMapsNav.PACKAGE) {
+                // Same debounced grace as Navigator: a refresh flicker does not end the route.
+                if (GoogleMapsNav.isNavigation(sbn.notification)) lane?.onRemoved(legacyClear = Runnable {})
+                return
+            }
             if (sbn.packageName !in NavPackages.GUIDANCE_SOURCES) return
             // Donor removal semantics: never deactivate immediately - Navigator
             // flickers its notification on refresh. The debounced grace check runs
@@ -156,6 +166,40 @@ class MediaSessionListenerService : NotificationListenerService() {
             }
         }
     }
+
+    /** Google Maps guidance (personal build): parsed on the lane, fed to the hub like a rich post. */
+    private fun onGoogleMapsPosted(notification: Notification) {
+        if (!GoogleMapsNav.isNavigation(notification) || isMediaNotification(notification)) return
+        val texts = GoogleMapsNav.texts(notification)
+        val task = Runnable {
+            val fields = GoogleMapsNav.parse(texts)
+            val shape = texts.joinToString(" | ")
+            if (shape != lastGoogleShape) {
+                lastGoogleShape = shape
+                Log.i(TAG, "google maps nav: [$shape] -> $fields")
+            }
+            if (fields == null) {
+                NavGuidanceHub.countNotifEmpty()
+                return@Runnable
+            }
+            lane?.markGuidancePosted()
+            val update = NavGuidanceHub.RichUpdate(
+                maneuverGaode = fields.maneuverGaode,
+                distanceMeters = fields.distanceMeters,
+                road = fields.road,
+                etaSeconds = fields.etaSeconds,
+                totalDistMeters = fields.totalDistMeters,
+                applyCamera = false,
+                maneuverRaw = if (fields.maneuverGaode > 0) "gmaps:${fields.instruction}" else "",
+            )
+            NavGuidanceHub.updateFromNotification(update)
+            logUnknownManeuver(update, "google maps", UnknownManeuverGate.quote(fields.instruction))
+        }
+        val l = lane
+        if (l != null) l.onPosted(richTask = task, legacyStep = Runnable {}) else task.run()
+    }
+
+    @Volatile private var lastGoogleShape = ""
 
     /** Legacy channel, synchronous on the binder thread (cheap: no view rendering). */
     private fun legacyPost(notification: Notification, pkg: String) {
