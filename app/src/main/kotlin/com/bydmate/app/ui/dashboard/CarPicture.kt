@@ -26,7 +26,7 @@ object CarPicture {
     private const val KEY_STAMP = "stamp"
     private const val MAX_SIDE = 1400
     /** Sum of |ΔR|+|ΔG|+|ΔB| still counted as the background colour. */
-    private const val BG_TOLERANCE = 75
+    private const val BG_TOLERANCE = 25
     private val DOWNLOAD_NAMES = listOf("car.png", "car.jpg", "car.jpeg", "car.webp")
 
     private fun file(context: Context) = File(context.filesDir, FILE_NAME)
