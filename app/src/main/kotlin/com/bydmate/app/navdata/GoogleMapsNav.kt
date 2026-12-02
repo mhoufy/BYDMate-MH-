@@ -24,8 +24,9 @@ object GoogleMapsNav {
         val maneuverGaode: Int,
     )
 
-    private val DIST = Regex("""(\d+(?:[.,]\d+)?)\s*(km|m|mi|ft|yd)(?![\p{L}])""", RegexOption.IGNORE_CASE)
-    private val DIST_ONLY = Regex("""^\s*(?:in\s+)?\d+(?:[.,]\d+)?\s*(km|m|mi|ft|yd)\s*$""", RegexOption.IGNORE_CASE)
+    private const val UNITS = "km|kilomet(?:er|re)s?|m|met(?:er|re)s?|mi|miles?|ft|feet|foot|yd|yards?"
+    private val DIST = Regex("""(\d+(?:[.,]\d+)?)\s*($UNITS)(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    private val DIST_ONLY = Regex("""^\s*(?:in\s+)?\d+(?:[.,]\d+)?\s*($UNITS)\s*$""", RegexOption.IGNORE_CASE)
     private val HOURS = Regex("""(\d+)\s*(?:h|hr|hrs|hour|hours)(?![\p{L}])""", RegexOption.IGNORE_CASE)
     private val MINUTES = Regex("""(\d+)\s*(?:min|mins|minute|minutes)(?![\p{L}])""", RegexOption.IGNORE_CASE)
     private val ROAD_AFTER = Regex("""\b(?:onto|on to|on|toward|towards|to stay on|into)\s+(.+)$""", RegexOption.IGNORE_CASE)
@@ -107,17 +108,18 @@ object GoogleMapsNav {
     private fun meters(s: String): Int? {
         val m = DIST.find(s) ?: return null
         val value = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
-        val factor = when (m.groupValues[2].lowercase()) {
-            "km" -> 1000.0
-            "mi" -> 1609.344
-            "ft" -> 0.3048
-            "yd" -> 0.9144
+        val unit = m.groupValues[2].lowercase()
+        val factor = when {
+            unit == "km" || unit.startsWith("kilomet") -> 1000.0
+            unit == "mi" || unit.startsWith("mile") -> 1609.344
+            unit == "ft" || unit == "feet" || unit == "foot" -> 0.3048
+            unit == "yd" || unit.startsWith("yard") -> 0.9144
             else -> 1.0
         }
         return (value * factor).roundToInt()
     }
 
-    private val LEADING_DIST = Regex("""^\s*(?:in\s+)?(\d+(?:[.,]\d+)?\s*(?:km|m|mi|ft|yd))(?![\p{L}])\s*[·,:\-]?\s*""", RegexOption.IGNORE_CASE)
+    private val LEADING_DIST = Regex("""^\s*(?:in\s+)?(\d+(?:[.,]\d+)?\s*(?:$UNITS))(?![\p{L}])\s*[·,:\-]?\s*""", RegexOption.IGNORE_CASE)
 
     private fun leadingDistance(s: String): Int? = LEADING_DIST.find(s)?.let { meters(it.groupValues[1]) }
 
@@ -130,5 +132,48 @@ object GoogleMapsNav {
         val h = HOURS.find(s)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val m = MINUTES.find(s)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         return h * 3600 + m * 60
+    }
+
+    private val DURATION_ONLY = Regex("""^\s*(?:\d+\s*(?:h|hr|hrs|hour|hours)\s*)?(?:\d+\s*(?:min|mins|minute|minutes))?\s*$""", RegexOption.IGNORE_CASE)
+    private val MANEUVER_WORDS = Regex(
+        """\b(turn|left|right|roundabout|exit|u-turn|head|continue|keep|merge|destination|arrive|straight|slight|sharp|fork|ramp)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val THEN = Regex("""^\s*then\b""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Guidance from the texts and descriptions of Google Maps' navigation screen, in tree order
+     * (top banner first). The banner holds the step distance, the instruction or street and an
+     * arrow whose description may name the turn; the bottom sheet the time and distance left.
+     * Null when nothing on screen looks like guidance (Google Maps not navigating).
+     */
+    fun parseScreen(strings: List<String>): Fields? {
+        val items = strings.map { it.replace('\u00A0', ' ').trim() }.filter { it.isNotEmpty() && !THEN.containsMatchIn(it) }
+        if (items.isEmpty()) return null
+        val sentence = items.firstOrNull { MANEUVER_WORDS.containsMatchIn(it) && maneuver(stripLeadingDistance(it)) != 0 }
+        val distIdx = items.indexOfFirst { DIST_ONLY.matches(it) }
+        val stepDistance = when {
+            distIdx >= 0 -> meters(items[distIdx]) ?: 0
+            sentence != null -> meters(sentence) ?: 0
+            else -> 0
+        }
+        val instruction = sentence?.let { stripLeadingDistance(it).replace(Regex("""^,\s*"""), "") } ?: ""
+        val code = maneuver(instruction)
+        if (code == 0 && distIdx < 0) return null
+        val road = road(instruction).ifEmpty {
+            items.getOrNull(distIdx + 1)
+                ?.takeIf { distIdx >= 0 && it.any(Char::isLetter) && !DIST.containsMatchIn(it) && !isSummary(it) && !MANEUVER_WORDS.containsMatchIn(it) }
+                ?: ""
+        }
+        val lastDistIdx = items.indexOfLast { DIST_ONLY.matches(it) }
+        val total = when {
+            lastDistIdx > distIdx -> meters(items[lastDistIdx]) ?: 0
+            else -> items.firstOrNull { isSummary(it) }?.let { meters(it) } ?: 0
+        }
+        val eta = items.firstOrNull { (MINUTES.containsMatchIn(it) || HOURS.containsMatchIn(it)) && DURATION_ONLY.matches(it) }
+            ?.let { durationSeconds(it) }
+            ?: items.firstOrNull { isSummary(it) }?.let { durationSeconds(it) }
+            ?: 0
+        return Fields(stepDistance, instruction, road, eta, total, code)
     }
 }
