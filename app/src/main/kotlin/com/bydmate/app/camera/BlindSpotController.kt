@@ -1316,7 +1316,9 @@ class BlindSpotController @Inject constructor(
                 view.setTransform(null)
                 return
             }
-            view.setTransform(BlindSpotCrop.cropMatrix(rotated, side, width, height, prefs.cropAim))
+            val matrix = BlindSpotCrop.cropMatrix(rotated, side, width, height, prefs.cropAim)
+            if (prefs.mirrorImage) matrix.postScale(-1f, 1f, width / 2f, height / 2f)
+            view.setTransform(matrix)
         }
     }
 

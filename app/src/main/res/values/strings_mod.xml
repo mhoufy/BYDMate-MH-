@@ -30,4 +30,6 @@
     <string name="settings_blindspot_cluster_compact_desc">Показывает камеру маленьким окном сбоку приборной панели: левая камера слева, правая справа. Применяется при следующем открытии камеры</string>
     <string name="settings_blindspot_cluster_compact_size_title">Размер маленького окна</string>
     <string name="settings_blindspot_cluster_compact_size_desc">Ширина как доля области приборной панели</string>
+    <string name="settings_blindspot_mirror_title">Зеркальное изображение</string>
+    <string name="settings_blindspot_mirror_desc">Отражает картинку слева направо, как боковое зеркало: кузов машины виден с внутренней стороны</string>
 </resources>

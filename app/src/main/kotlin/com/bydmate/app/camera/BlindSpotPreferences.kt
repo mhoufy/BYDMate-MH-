@@ -64,6 +64,9 @@ class BlindSpotPreferences @Inject constructor(
             prefs.getInt(KEY_CROP_Y_PCT, 0),
         )
 
+    /** Show the picture flipped left-right, as a mirror would (car body on the inner side). */
+    val mirrorImage: Boolean get() = prefs.getBoolean(KEY_MIRROR_IMAGE, true)
+
     /** Flatten the fisheye on the GPU instead of the plain crop; on by default in this build. */
     val flatten: Boolean get() = prefs.getBoolean(KEY_FLATTEN, true)
 
@@ -82,6 +85,7 @@ class BlindSpotPreferences @Inject constructor(
             rollDeg = prefs.getInt(KEY_FE_ROLL, DEFAULT_FE_ROLL).toFloat(),
             viewDeg = prefs.getInt(KEY_FE_VIEW, DEFAULT_FE_VIEW).toFloat(),
             lensDeg = prefs.getInt(KEY_FE_LENS, DEFAULT_FE_LENS).toFloat(),
+            mirrorImage = mirrorImage,
         )
 
     companion object {
@@ -104,6 +108,7 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_CROP_Y_PCT = "crop_y_pct"
         const val DEFAULT_CROP_ZOOM_PCT = 100
         const val KEY_FLATTEN = "fisheye_flatten"
+        const val KEY_MIRROR_IMAGE = "mirror_image"
         const val KEY_FE_YAW = "fisheye_yaw"
         const val KEY_FE_PITCH = "fisheye_pitch"
         const val KEY_FE_ROLL = "fisheye_roll"

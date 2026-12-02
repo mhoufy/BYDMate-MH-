@@ -30,4 +30,6 @@
     <string name="settings_blindspot_cluster_compact_desc">Shows the camera as a small window at the side of the instrument cluster: left camera on the left, right camera on the right. Applies the next time the camera opens</string>
     <string name="settings_blindspot_cluster_compact_size_title">Small window size</string>
     <string name="settings_blindspot_cluster_compact_size_desc">Width as a share of the cluster area</string>
+    <string name="settings_blindspot_mirror_title">Mirror image</string>
+    <string name="settings_blindspot_mirror_desc">Flips the picture left-right like a side mirror: the car body shows on the inner side (left camera: right edge, right camera: left edge)</string>
 </resources>

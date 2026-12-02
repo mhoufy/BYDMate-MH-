@@ -33,6 +33,8 @@ data class FisheyeView(
     val rollDeg: Float,
     val viewDeg: Float,
     val lensDeg: Float,
+    /** Flip the finished picture left-right, like a mirror. */
+    val mirrorImage: Boolean = false,
 )
 
 /**
@@ -173,6 +175,7 @@ internal class FisheyeRenderer(
         )
         GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "uHalf"), halfX, halfY)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uPxPerRad"), pxPerRad)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uFlip"), if (v.mirrorImage) -1f else 1f)
         GLES20.glUniform2f(
             GLES20.glGetUniformLocation(program, "uSrc"),
             BlindSpotCrop.SOURCE_WIDTH, BlindSpotCrop.SOURCE_HEIGHT,
@@ -288,10 +291,11 @@ uniform mat4 uTexMatrix;
 uniform mat3 uRot;
 uniform vec2 uHalf;
 uniform float uPxPerRad;
+uniform float uFlip;
 uniform vec2 uSrc;
 varying vec2 vPos;
 void main() {
-    vec3 d = normalize(uRot * vec3(vPos.x * uHalf.x, -vPos.y * uHalf.y, 1.0));
+    vec3 d = normalize(uRot * vec3(uFlip * vPos.x * uHalf.x, -vPos.y * uHalf.y, 1.0));
     float theta = acos(clamp(d.z, -1.0, 1.0));
     float rxy = length(d.xy);
     vec2 dir = rxy > 0.000001 ? d.xy / rxy : vec2(0.0, 0.0);

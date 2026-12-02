@@ -779,6 +779,9 @@ private fun BlindSpotCard() {
         mutableStateOf(prefs.getInt(
             BlindSpotPreferences.KEY_CLUSTER_COMPACT_PCT, BlindSpotPreferences.DEFAULT_CLUSTER_COMPACT_PCT))
     }
+    var mirrorImage by remember {
+        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_MIRROR_IMAGE, true))
+    }
     var flatten by remember { mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_FLATTEN, true)) }
     var feYaw by remember {
         mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_YAW, BlindSpotPreferences.DEFAULT_FE_YAW))
@@ -964,6 +967,18 @@ private fun BlindSpotCard() {
         )
         SettingDivider()
         SettingToggleRow(
+            title = stringResource(R.string.settings_blindspot_mirror_title),
+            traceId = "blindspot_mirror",
+            description = stringResource(R.string.settings_blindspot_mirror_desc),
+            checked = mirrorImage,
+            onCheckedChange = {
+                mirrorImage = it
+                prefs.edit().putBoolean(BlindSpotPreferences.KEY_MIRROR_IMAGE, it).apply()
+            },
+            enabled = enabled,
+        )
+        SettingDivider()
+        SettingToggleRow(
             title = stringResource(R.string.settings_blindspot_flatten_title),
             traceId = "blindspot_flatten",
             description = stringResource(R.string.settings_blindspot_flatten_desc),
@@ -1118,10 +1133,11 @@ private fun BlindSpotCard() {
         SettingActionRow(
             title = stringResource(R.string.settings_blindspot_preview_title),
             description = stringResource(R.string.settings_blindspot_preview_desc),
-            buttonLabel = stringResource(R.string.settings_blindspot_preview_left),
-            onClick = { BlindSpotPreview.request(BlindSpotSide.LEFT) },
-            secondButtonLabel = stringResource(R.string.settings_blindspot_preview_right),
-            onSecondClick = { BlindSpotPreview.request(BlindSpotSide.RIGHT) },
+            // The row draws the second button first: Left on the left, Right on the right.
+            buttonLabel = stringResource(R.string.settings_blindspot_preview_right),
+            onClick = { BlindSpotPreview.request(BlindSpotSide.RIGHT) },
+            secondButtonLabel = stringResource(R.string.settings_blindspot_preview_left),
+            onSecondClick = { BlindSpotPreview.request(BlindSpotSide.LEFT) },
             enabled = enabled,
         )
         SettingDivider()
