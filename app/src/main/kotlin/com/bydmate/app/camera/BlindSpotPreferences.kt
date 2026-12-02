@@ -68,7 +68,7 @@ class BlindSpotPreferences @Inject constructor(
     val flatten: Boolean get() = prefs.getBoolean(KEY_FLATTEN, true)
 
     /** Small cluster windows at the cluster's sides (left camera left, right camera right). */
-    val clusterCompact: Boolean get() = prefs.getBoolean(KEY_CLUSTER_COMPACT, false)
+    val clusterCompact: Boolean get() = prefs.getBoolean(KEY_CLUSTER_COMPACT, true)
 
     /** Width of a small cluster window, % of the cluster zone width. */
     val clusterCompactPct: Int
@@ -109,15 +109,15 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_FE_ROLL = "fisheye_roll"
         const val KEY_FE_VIEW = "fisheye_view"
         const val KEY_FE_LENS = "fisheye_lens"
-        // Tuned on the car (2026-12-02).
-        const val DEFAULT_FE_YAW = 44
-        const val DEFAULT_FE_PITCH = 21
-        const val DEFAULT_FE_ROLL = 29
-        const val DEFAULT_FE_VIEW = 98
-        const val DEFAULT_FE_LENS = 195
+        // Tuned on the car (2026-12-02, second pass).
+        const val DEFAULT_FE_YAW = 43
+        const val DEFAULT_FE_PITCH = 16
+        const val DEFAULT_FE_ROLL = 35
+        const val DEFAULT_FE_VIEW = 90
+        const val DEFAULT_FE_LENS = 180
         const val KEY_CLUSTER_COMPACT = "cluster_compact"
         const val KEY_CLUSTER_COMPACT_PCT = "cluster_compact_pct"
-        const val DEFAULT_CLUSTER_COMPACT_PCT = 32
+        const val DEFAULT_CLUSTER_COMPACT_PCT = 30
 
         /** Position is stored in absolute pixels, so "never placed" needs its own value. */
         const val UNSET_PX = -1

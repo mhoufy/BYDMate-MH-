@@ -773,7 +773,7 @@ private fun BlindSpotCard() {
     var cropXPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_X_PCT, 0)) }
     var cropYPct by remember { mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_CROP_Y_PCT, 0)) }
     var clusterCompact by remember {
-        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_CLUSTER_COMPACT, false))
+        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_CLUSTER_COMPACT, true))
     }
     var clusterCompactPct by remember {
         mutableStateOf(prefs.getInt(
