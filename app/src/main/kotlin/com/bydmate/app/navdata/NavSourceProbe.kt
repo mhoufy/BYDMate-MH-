@@ -10,6 +10,13 @@ object NavSourceProbe {
     private val hubLastMs = HashMap<String, Long>()
     private val hubCount = HashMap<String, Int>()
     @Volatile var listenerConnected: Boolean? = null
+    @Volatile private var lastGoogleNotif = ""
+    @Volatile private var lastGoogleNotifMs = 0L
+
+    fun googleNotification(shape: String) {
+        lastGoogleNotif = shape.take(1200)
+        lastGoogleNotifMs = System.currentTimeMillis()
+    }
 
     @Synchronized fun a11yEvent(pkg: String) = bump(a11yEvents, pkg)
 
@@ -38,6 +45,10 @@ object NavSourceProbe {
         appendLine("Navigator screen events: ${navA11y.entries.joinToString { "${it.key}=${it.value}" }.ifEmpty { "none" }}")
         appendLine("Navigator notifications: ${navNotif.entries.joinToString { "${it.key}=${it.value}" }.ifEmpty { "none" }}")
         appendLine("All apps with screen events: ${a11yEvents.keys.reversed().joinToString(", ").ifEmpty { "none" }}")
+        appendLine(
+            "Last Google Maps notification (${if (lastGoogleNotifMs == 0L) "never" else "${(nowMs - lastGoogleNotifMs) / 1000}s ago"}): " +
+                lastGoogleNotif.ifEmpty { "none" },
+        )
         appendLine("All apps with notifications: ${notifications.keys.reversed().joinToString(", ").ifEmpty { "none" }}")
     }
 }

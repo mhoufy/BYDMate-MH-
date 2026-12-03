@@ -106,8 +106,8 @@ class MediaSessionListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         runCatching { com.bydmate.app.navdata.NavSourceProbe.notification(sbn.packageName) }
         runCatching {
-            if (sbn.packageName == GoogleMapsNav.PACKAGE) {
-                onGoogleMapsPosted(sbn.notification)
+            if (GoogleMapsNav.isMapsPackage(sbn.packageName)) {
+                onGoogleMapsPosted(sbn.packageName, sbn.notification)
                 return
             }
             if (sbn.packageName !in NavPackages.GUIDANCE_SOURCES) return
@@ -136,7 +136,7 @@ class MediaSessionListenerService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn == null) return
         runCatching {
-            if (sbn.packageName == GoogleMapsNav.PACKAGE) {
+            if (GoogleMapsNav.isMapsPackage(sbn.packageName)) {
                 // Same debounced grace as Navigator: a refresh flicker does not end the route.
                 if (GoogleMapsNav.isNavigation(sbn.notification)) lane?.onRemoved(legacyClear = Runnable {})
                 return
@@ -171,9 +171,17 @@ class MediaSessionListenerService : NotificationListenerService() {
     }
 
     /** Google Maps guidance (personal build): parsed on the lane, fed to the hub like a rich post. */
-    private fun onGoogleMapsPosted(notification: Notification) {
+    private fun onGoogleMapsPosted(pkg: String, notification: Notification) {
         if (!GoogleMapsNav.isNavigation(notification) || isMediaNotification(notification)) return
-        val texts = GoogleMapsNav.texts(notification)
+        // Custom-layout texts first (where Google Maps keeps guidance), then the plain extras.
+        val viewTexts = runCatching {
+            NaviNotificationParser.textValues(notification, naviResourceResolver(pkg))
+        }.getOrDefault(emptyList())
+        val texts = (viewTexts.map { it.second } + GoogleMapsNav.texts(notification)).distinct()
+        com.bydmate.app.navdata.NavSourceProbe.googleNotification(
+            viewTexts.joinToString(" | ") { "${it.first}=${it.second}" } +
+                " || extras: " + GoogleMapsNav.texts(notification).joinToString(" | "),
+        )
         val task = Runnable {
             val fields = GoogleMapsNav.parse(texts)
             val shape = texts.joinToString(" | ")

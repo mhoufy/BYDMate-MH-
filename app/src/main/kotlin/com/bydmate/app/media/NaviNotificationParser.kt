@@ -47,6 +47,28 @@ object NaviNotificationParser {
             }
             .toMap()
 
+    /**
+     * Every text a notification's custom views set (setText, setContentDescription and the
+     * like), as view name to value, in layout order: content, big, heads-up. Used for Google
+     * Maps, whose navigation notification keeps its texts there rather than in extras.
+     */
+    internal fun textValues(notification: Notification, resolveName: (Int) -> String?): List<Pair<String, String>> =
+        listOf("contentView", "bigContentView", "headsUpContentView").flatMap { field ->
+            val views = extractRemoteViews(notification, field) ?: return@flatMap emptyList<Pair<String, String>>()
+            rawActions(views).mapNotNull { a ->
+                runCatching {
+                    if (a == null) return@runCatching null
+                    val m = findField(a.javaClass, "methodName", "mMethodName")?.get(a) as? String
+                        ?: return@runCatching null
+                    if (m != "setText" && m != "setContentDescription" && m != "setCharSequence") return@runCatching null
+                    val v = findField(a.javaClass, "value", "mValue")?.get(a)?.toString()?.trim()
+                    if (v.isNullOrEmpty()) return@runCatching null
+                    val id = findField(a.javaClass, "viewId", "mViewId")?.getInt(a)
+                    ((id?.let { resolveName(it) } ?: "") + ":" + m) to v
+                }.getOrNull()
+            }
+        }
+
     /** Every action for the shape line: text and image keep their value as in [parse]; any other
      *  method, or an action with no method (nested views), keeps only its name, never its value. */
     internal fun shapeAction(action: Any?, resolveName: (Int) -> String?): RvAction? {
