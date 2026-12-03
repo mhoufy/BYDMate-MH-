@@ -17,7 +17,9 @@ object GoogleMapsNav {
 
     /** Google Maps under any of its package names (Maps Go, repackaged installs included). */
     fun isMapsPackage(pkg: String?): Boolean =
-        pkg != null && (pkg == PACKAGE || (pkg.startsWith("com.google.android.apps.maps")) ||
+        pkg != null && (pkg == PACKAGE || pkg.startsWith("com.google.android.apps.maps") ||
+            // ReVanced and other rebuilds keep the "…android.apps.maps" ending.
+            pkg.endsWith(".android.apps.maps") ||
             (pkg.contains("google") && pkg.contains("maps")))
 
     data class Fields(
