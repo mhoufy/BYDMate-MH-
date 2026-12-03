@@ -76,6 +76,7 @@ class MediaSessionListenerService : NotificationListenerService() {
     // Bound and live, or let go by the framework: without these a HUD with no notification
     // guidance (#199) cannot tell a disconnected listener from a quiet navigator.
     override fun onListenerConnected() {
+        com.bydmate.app.navdata.NavSourceProbe.listenerConnected = true
         super.onListenerConnected()
         isConnected = true
         Log.i(TAG, "listener connected")
@@ -83,6 +84,7 @@ class MediaSessionListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        com.bydmate.app.navdata.NavSourceProbe.listenerConnected = false
         isConnected = false
         Log.i(TAG, "listener disconnected")
         Trace.event(TraceArea.HUD, "notif-listener", "state" to "disconnected")
@@ -102,6 +104,7 @@ class MediaSessionListenerService : NotificationListenerService() {
     // failures must degrade to "no route info", never to a crash. The rich parse renders
     // views (waits up to 3 s) - it runs on the lane thread, never here.
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        runCatching { com.bydmate.app.navdata.NavSourceProbe.notification(sbn.packageName) }
         runCatching {
             if (sbn.packageName == GoogleMapsNav.PACKAGE) {
                 onGoogleMapsPosted(sbn.notification)

@@ -803,7 +803,7 @@ private fun BlindSpotCard() {
         mutableStateOf(prefs.getInt(BlindSpotPreferences.KEY_FE_LENS, BlindSpotPreferences.DEFAULT_FE_LENS))
     }
     var bothOnCluster by remember {
-        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_BOTH_ON_CLUSTER, false))
+        mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_BOTH_ON_CLUSTER, true))
     }
     // Same lookup the controller routes by: without a projection panel there is no cluster to offer.
     val hasClusterDisplay = remember { blindSpotClusterDisplay(context) != null }

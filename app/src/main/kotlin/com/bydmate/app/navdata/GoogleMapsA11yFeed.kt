@@ -60,7 +60,8 @@ object GoogleMapsA11yFeed {
             appendLine("HUD reader on: ${NavA11yFeed.enabled}")
             appendLine("Accessibility service connected: ${service != null}")
             appendLine("Google Maps events: $events (last ${ago(lastEventMs)}) ${mapsPackage}")
-            appendLine("Apps seen recently: ${recentAppsText().ifEmpty { "none" }}")
+            appendLine("HUD route: ${NavGuidanceHub.routeSummary(nowMs)}")
+            append(NavSourceProbe.report(nowMs))
             appendLine("Screen read: ${ago(lastRootMs)}; window not found: ${ago(lastNoRootMs)}")
             appendLine("Parsed: ${lastFields ?: "nothing recognised"} (fed to HUD ${ago(lastFeedMs)})")
             appendLine("HUD guidance: active=${hub.active} maneuver=${hub.maneuverGaode} dist=${hub.distanceMeters} road=${hub.road}")
@@ -72,7 +73,10 @@ object GoogleMapsA11yFeed {
     fun onEvent(service: AccessibilityService, event: AccessibilityEvent?) {
         this.service = service
         val pkg = event?.packageName?.toString()
-        if (pkg != null) noteApp(pkg)
+        if (pkg != null) {
+            noteApp(pkg)
+            NavSourceProbe.a11yEvent(pkg)
+        }
         if (GoogleMapsNav.isMapsPackage(pkg)) {
             events++
             lastEventMs = System.currentTimeMillis()

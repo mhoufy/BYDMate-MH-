@@ -46,7 +46,7 @@ class BlindSpotPreferences @Inject constructor(
     val bothOnMain: Boolean get() = prefs.getBoolean(KEY_BOTH_ON_MAIN, false)
 
     /** Opt-in (#240): both cameras on the cluster panel, the main screen stays free. */
-    val bothOnCluster: Boolean get() = prefs.getBoolean(KEY_BOTH_ON_CLUSTER, false)
+    val bothOnCluster: Boolean get() = prefs.getBoolean(KEY_BOTH_ON_CLUSTER, true)
 
     /** Opt-in (#207): portrait main-screen windows with the picture turned 90°, like a mirror. */
     val pipRotate90: Boolean get() = prefs.getBoolean(KEY_PIP_ROTATE_90, false)
@@ -114,21 +114,21 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_FE_ROLL = "fisheye_roll"
         const val KEY_FE_VIEW = "fisheye_view"
         const val KEY_FE_LENS = "fisheye_lens"
-        // Tuned on the car (2026-12-02, second pass).
-        const val DEFAULT_FE_YAW = 43
-        const val DEFAULT_FE_PITCH = 16
+        // Tuned on the car (2026-12-03, third pass).
+        const val DEFAULT_FE_YAW = 55
+        const val DEFAULT_FE_PITCH = 15
         const val DEFAULT_FE_ROLL = 35
-        const val DEFAULT_FE_VIEW = 90
-        const val DEFAULT_FE_LENS = 180
+        const val DEFAULT_FE_VIEW = 80
+        const val DEFAULT_FE_LENS = 220
         const val KEY_CLUSTER_COMPACT = "cluster_compact"
         const val KEY_CLUSTER_COMPACT_PCT = "cluster_compact_pct"
-        const val DEFAULT_CLUSTER_COMPACT_PCT = 30
+        const val DEFAULT_CLUSTER_COMPACT_PCT = 40
 
         /** Position is stored in absolute pixels, so "never placed" needs its own value. */
         const val UNSET_PX = -1
 
         const val DEFAULT_THRESHOLD_KMH = 20
-        const val DEFAULT_PIP_WIDTH_PCT = 36
+        const val DEFAULT_PIP_WIDTH_PCT = 26
 
         /** 0 = show from standstill: the fast loop and the warm camera then stay armed whenever the
          *  car is on and out of reverse, which is what a driver who picks 0 is asking for. */

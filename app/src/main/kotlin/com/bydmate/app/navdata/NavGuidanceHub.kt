@@ -193,6 +193,7 @@ object NavGuidanceHub {
 
     @Synchronized
     fun update(data: NavGuidance, source: Source, nowMs: Long = System.currentTimeMillis()) {
+        NavSourceProbe.hub(source.name, nowMs)
         val prev = dropOnDistanceJump(
             dropOnStreetChange(current, data.maneuverGaode, if (data.roadIsNextStreet) data.road else "", source),
             data.maneuverGaode, data.distanceMeters, source, nowMs,
@@ -237,6 +238,7 @@ object NavGuidanceHub {
      */
     @Synchronized
     fun updateFromNotification(rich: RichUpdate, nowMs: Long = System.currentTimeMillis()) {
+        NavSourceProbe.hub(Source.NOTIFICATION.name, nowMs)
         // #170: the first player notification after Alice interrupts guidance often has
         // no navigation payload at all (extras fallback returns an all-empty RichUpdate).
         // Activating the hub on that carries no maneuver/distance, so displayDistance()
