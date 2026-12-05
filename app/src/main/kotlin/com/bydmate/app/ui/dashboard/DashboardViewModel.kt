@@ -62,7 +62,7 @@ data class DashboardUiState(
     val tripCount: Int = 0,
     val recentTrips: List<TripEntity> = emptyList(),
     val isServiceRunning: Boolean = false,
-    val currencySymbol: String = "BYN",
+    val currencySymbol: String = "EGP",
     val avgBatTemp: Int? = null,
     val cellVoltageMin: Double? = null,
     val cellVoltageMax: Double? = null,

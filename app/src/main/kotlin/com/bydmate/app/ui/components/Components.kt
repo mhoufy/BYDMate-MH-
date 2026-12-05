@@ -319,7 +319,7 @@ fun TripCard(
     trip: TripEntity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    currencySymbol: String = "BYN",
+    currencySymbol: String = "EGP",
     verticalPadding: Dp = 8.dp,
     // DM-i (#184): adds the «л» column and the litre rule of «/100»; off draws today's row.
     showFuel: Boolean = false,

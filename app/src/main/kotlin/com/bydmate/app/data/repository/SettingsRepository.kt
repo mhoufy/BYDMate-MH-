@@ -200,7 +200,7 @@ open class SettingsRepository @Inject constructor(
         const val DEFAULT_DC_TARIFF = "0.73"
         const val DEFAULT_UNITS = "km"
         const val DEFAULT_PRESSURE_UNIT = "bar"
-        const val DEFAULT_CURRENCY = "BYN"
+        const val DEFAULT_CURRENCY = "EGP" // personal build: Egyptian pound
         const val DEFAULT_CONSUMPTION_GOOD = "20"
         const val DEFAULT_CONSUMPTION_BAD = "30"
         const val DEFAULT_MAP_TILE_SOURCE = "osm" // "osm" or "amap"
@@ -222,6 +222,7 @@ open class SettingsRepository @Inject constructor(
         )
 
         val CURRENCIES = listOf(
+            Currency("EGP", "EGP"),
             Currency("BYN", "BYN"),
             Currency("RUB", "₽"),
             Currency("UAH", "₴"),

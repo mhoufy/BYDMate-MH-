@@ -132,7 +132,7 @@ data class SettingsUiState(
     val units: String = SettingsRepository.DEFAULT_UNITS,
     val pressureUnit: String = SettingsRepository.DEFAULT_PRESSURE_UNIT,
     val currency: String = SettingsRepository.DEFAULT_CURRENCY,
-    val currencySymbol: String = "BYN",
+    val currencySymbol: String = "EGP",
     val chargeConnector: ChargeConnector = ChargeConnector.GBT,
     val appVersion: String = "0.0.0",
     val updateDialogState: UpdateState = UpdateState.Idle,
