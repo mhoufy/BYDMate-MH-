@@ -3,7 +3,7 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, arabic-beta]
 
 permissions:
   contents: write
@@ -42,7 +42,7 @@ jobs:
       # The app's "check for updates" reads this repository's latest release. Only builds signed
       # with the fixed key are published, since others could not install over the last one.
       - name: Publish release
-        if: hashFiles('app/mod-signing.p12') != ''
+        if: github.ref == 'refs/heads/main' && hashFiles('app/mod-signing.p12') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

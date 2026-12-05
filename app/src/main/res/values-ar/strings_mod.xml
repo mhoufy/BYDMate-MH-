@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_blindspot_square_title">نافذة كاميرا مربعة</string>
+    <string name="settings_blindspot_square_desc">ارتفاع النافذة يساوي عرضها بدلًا من 16:9</string>
+    <string name="settings_blindspot_zoom_title">تكبير الكاميرا</string>
+    <string name="settings_blindspot_zoom_desc">يعرض جزءًا أصغر من صورة عين السمكة بحجم أكبر. يُطبّق عند ظهور الكاميرا التالي</string>
+    <string name="settings_blindspot_aim_x_title">توجيه الكاميرا: أمام / خلف</string>
+    <string name="settings_blindspot_aim_x_desc">يحرّك الجزء المعروض على طول السيارة. في الكاميرا اليمنى السالب نحو الخلف؛ اليسرى بشكل معكوس</string>
+    <string name="settings_blindspot_aim_y_title">توجيه الكاميرا: أعلى / أسفل</string>
+    <string name="settings_blindspot_aim_y_desc">يحرّك الجزء المعروض لأعلى (سالب) أو لأسفل (موجب)</string>
+    <string name="settings_blindspot_flatten_title">تسطيح عين السمكة</string>
+    <string name="settings_blindspot_flatten_desc">يحوّل صورة الكاميرا المنحنية إلى عرض مسطّح مثل العرض الجانبي الأصلي للسيارة. التشغيل أو الإيقاف يُطبّق عند فتح الكاميرا التالي</string>
+    <string name="settings_blindspot_fe_yaw_title">الدوران: أمام / خلف</string>
+    <string name="settings_blindspot_fe_yaw_desc">يوجّه العرض على طول السيارة. في الكاميرا اليمنى السالب ينظر للخلف؛ اليسرى بشكل معكوس</string>
+    <string name="settings_blindspot_fe_pitch_title">الميل: أسفل / أعلى</string>
+    <string name="settings_blindspot_fe_pitch_desc">الموجب يرفع العرض نحو الأفق</string>
+    <string name="settings_blindspot_fe_roll_title">التدوير</string>
+    <string name="settings_blindspot_fe_roll_desc">يُعدّل الصورة المائلة</string>
+    <string name="settings_blindspot_fe_view_title">عرض الرؤية</string>
+    <string name="settings_blindspot_fe_view_desc">أصغر = أقرب وتشوّه أقل؛ أكبر = أوسع وحواف ممدودة أكثر</string>
+    <string name="settings_blindspot_fe_lens_title">قوة العدسة</string>
+    <string name="settings_blindspot_fe_lens_desc">مقدار الانحناء الذي يُزال. عدّل حتى تبدو خطوط الطريق المستقيمة مستقيمة</string>
+    <string name="settings_blindspot_fe_reset_title">إعدادات العرض المسطّح</string>
+    <string name="settings_blindspot_fe_reset_button">إعادة ضبط</string>
+    <string name="settings_blindspot_preview_title">معاينة الكاميرا</string>
+    <string name="settings_blindspot_preview_desc">تعرض الكاميرا 30 ثانية بدون إشارة الانعطاف لتضبطها وأنت متوقف. لا تعمل على الرجوع للخلف</string>
+    <string name="settings_blindspot_preview_left">يسار</string>
+    <string name="settings_blindspot_preview_right">يمين</string>
+    <string name="settings_blindspot_cluster_compact_title">نوافذ صغيرة في لوحة العدادات</string>
+    <string name="settings_blindspot_cluster_compact_desc">تعرض الكاميرا في نافذة صغيرة بجانب لوحة العدادات: اليسرى يسارًا واليمنى يمينًا. يُطبّق عند فتح الكاميرا التالي</string>
+    <string name="settings_blindspot_cluster_compact_size_title">حجم النافذة الصغيرة</string>
+    <string name="settings_blindspot_cluster_compact_size_desc">العرض كنسبة من مساحة لوحة العدادات</string>
+    <string name="settings_blindspot_mirror_title">صورة معكوسة</string>
+    <string name="settings_blindspot_mirror_desc">يقلب الصورة يمينًا ويسارًا مثل المرآة الجانبية: يظهر جسم السيارة في الجهة الداخلية</string>
+    <string name="settings_car_picture_title">صورة السيارة في الرئيسية</string>
+    <string name="settings_car_picture_desc">السيارة خلف مؤشر البطارية: اختر واحدة مدمجة أو صورتك (تُزال الخلفية السادة). بدون منتقي ملفات، ضع car.jpg أو car.png في مجلد Download واضغط اختيار صورة</string>
+    <string name="settings_car_picture_choose">اختيار صورة</string>
+    <string name="settings_car_picture_default">الافتراضية</string>
+    <string name="settings_car_picture_done">تم تحديث صورة السيارة</string>
+    <string name="settings_car_picture_failed">تعذّرت قراءة الصورة</string>
+    <string name="settings_gmaps_check_title">فحص Google Maps للشاشة الأمامية</string>
+    <string name="settings_gmaps_check_desc">يعرض ما يقرأه BYDMate من Google Maps. ابدأ الملاحة في Google Maps ثم عد هنا واضغط فحص</string>
+    <string name="settings_gmaps_check_button">فحص</string>
+    <string name="settings_car_picture_custom">صورتي</string>
+</resources>
