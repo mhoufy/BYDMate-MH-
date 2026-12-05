@@ -42,4 +42,5 @@
     <string name="settings_gmaps_check_desc">Shows what BYDMate reads from the Google Maps screen. Start navigation in Google Maps, come back here and tap Check</string>
     <string name="settings_gmaps_check_button">Check</string>
     <string name="settings_car_picture_custom">My photo</string>
+    <string name="charges_col_speed">avg speed</string>
 </resources>
