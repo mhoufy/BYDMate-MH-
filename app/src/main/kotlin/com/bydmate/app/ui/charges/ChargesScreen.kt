@@ -409,9 +409,10 @@ private fun ChargesColumnHeaders(currencySymbol: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.charges_col_time), color = TextMuted, fontSize = 11.sp, modifier = Modifier.width(100.dp))
+        Text(stringResource(R.string.charges_col_time), color = TextMuted, fontSize = 11.sp, modifier = Modifier.width(140.dp))
         Text("SOC", color = TextMuted, fontSize = 11.sp, modifier = Modifier.width(80.dp))
         Text(stringResource(R.string.charges_col_kwh), color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
+        Text(stringResource(R.string.charges_col_speed), color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
         Text(currencySymbol.lowercase(), color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
     }
     HorizontalDivider(
@@ -429,7 +430,17 @@ private fun ChargeRow(
     onLongClick: () -> Unit,
 ) {
     val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
-    val startTime = timeFmt.format(Date(charge.startTs))
+    // Start–end when the session has a real duration (personal build), else the one time.
+    val end = charge.endTs
+    val startTime = if (end != null && end - charge.startTs >= 60_000L) {
+        timeFmt.format(Date(charge.startTs)) + "–" + timeFmt.format(Date(end))
+    } else {
+        timeFmt.format(Date(charge.startTs))
+    }
+    val hours = end?.let { (it - charge.startTs) / 3_600_000.0 } ?: 0.0
+    val speedKw = charge.avgPowerKw
+        ?: charge.kwhCharged?.takeIf { hours >= 5.0 / 60.0 }?.let { it / hours }
+    val speed = speedKw?.let { if (it >= 10) "%.0f kW".format(it) else "%.1f kW".format(it) } ?: "—"
 
     val socText = when {
         charge.socStart != null && charge.socEnd != null -> "${charge.socStart}% → ${charge.socEnd}%"
@@ -467,7 +478,7 @@ private fun ChargeRow(
             // Type badge + time
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.width(100.dp)
+                modifier = Modifier.width(140.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -504,6 +515,14 @@ private fun ChargeRow(
                 fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(56.dp)
+            )
+            Text(
+                speed,
+                color = typeColor,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(64.dp)
             )
             Text(
                 cost,

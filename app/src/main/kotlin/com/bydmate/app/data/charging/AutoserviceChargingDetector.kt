@@ -490,9 +490,17 @@ class AutoserviceChargingDetector @Inject @Suppress("LongParameterList") constru
             val cost = costCalculator.costForNewCharge(startTs = now, type = type, kwhCharged = delta)
 
             // Step 9: build ChargeEntity (lifetimeKwhAtStart/Finish null — legacy columns only)
+            // Personal build: the parked anchor (last time the car stood before the charge)
+            // stands in for the charge start, so the session has a duration and an average
+            // speed. It can be early when the car stood a while before plugging in, or the end
+            // late when the car slept after the charge ended: the speed is then an underestimate.
+            val anchorStart = prev.ts.takeIf { it > 0L && rawElapsedHours > 0.0 && rawElapsedHours <= MAX_ELAPSED_HOURS }
+            val avgKw = anchorStart?.let { delta / rawElapsedHours }
             val charge = ChargeEntity(
-                startTs = now,
+                startTs = anchorStart ?: now,
                 endTs = now,
+                avgPowerKw = avgKw,
+                maxPowerKw = observedKwAbs?.takeIf { it > 0.0 },
                 socStart = socStart,
                 socEnd = socEnd,
                 kwhCharged = delta,
