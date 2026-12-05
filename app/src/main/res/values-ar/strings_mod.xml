@@ -42,4 +42,5 @@
     <string name="settings_gmaps_check_desc">يعرض ما يقرأه BYDMate من Google Maps. ابدأ الملاحة في Google Maps ثم عد هنا واضغط فحص</string>
     <string name="settings_gmaps_check_button">فحص</string>
     <string name="settings_car_picture_custom">صورتي</string>
+    <string name="charges_col_speed">السرعة</string>
 </resources>
