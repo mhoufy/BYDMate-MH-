@@ -107,6 +107,12 @@ class TripsViewModel @Inject constructor(
             _uiState.update { it.copy(currencySymbol = symbol, mapTileSource = tileSource) }
         }
         loadTrips()
+        // Follow the currency setting live, so a change shows without restarting the app.
+        viewModelScope.launch {
+            settingsRepository.observeCurrencySymbol().collect { symbol ->
+                _uiState.update { it.copy(currencySymbol = symbol) }
+            }
+        }
         viewModelScope.launch {
             vehicleKindMonitor.kind.collect { kind -> _uiState.update { it.copy(vehicleKind = kind) } }
         }

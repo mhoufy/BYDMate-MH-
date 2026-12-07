@@ -342,11 +342,8 @@ class DashboardViewModel @Inject constructor(
      */
     private fun loadCurrency() {
         viewModelScope.launch {
-            val symbol = settingsRepository.getCurrencySymbol()
-            _uiState.update {
-                it.copy(
-                    currencySymbol = symbol
-                )
+            settingsRepository.observeCurrencySymbol().collect { symbol ->
+                _uiState.update { it.copy(currencySymbol = symbol) }
             }
         }
     }

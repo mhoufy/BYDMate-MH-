@@ -12,6 +12,7 @@ import com.bydmate.app.data.trips.TripAutoResetMode
 import com.bydmate.app.data.trips.TripResetState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -304,6 +305,12 @@ open class SettingsRepository @Inject constructor(
     }
 
     suspend fun getCurrencySymbol(): String = getCurrency().symbol
+
+    /** The currency symbol, re-emitted whenever the currency setting changes. */
+    fun observeCurrencySymbol(): Flow<String> =
+        combine(observeString(KEY_CURRENCY), observeString(KEY_CURRENCY_CUSTOM)) { code, custom ->
+            resolveCurrency(code ?: DEFAULT_CURRENCY, custom ?: "").symbol
+        }.distinctUntilChanged()
 
     suspend fun getTripCostTariffKey(): String =
         getString(KEY_TRIP_COST_TARIFF, "home")

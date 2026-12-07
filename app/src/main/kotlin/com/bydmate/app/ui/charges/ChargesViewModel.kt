@@ -131,6 +131,12 @@ class ChargesViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     init {
+        // Follow the currency setting live, so a change shows without restarting the app.
+        viewModelScope.launch {
+            settingsRepository.observeCurrencySymbol().collect { symbol ->
+                _uiState.update { it.copy(currencySymbol = symbol) }
+            }
+        }
         viewModelScope.launch {
             val symbol = settingsRepository.getCurrencySymbol()
             val nominal = settingsRepository.getBatteryCapacity()
