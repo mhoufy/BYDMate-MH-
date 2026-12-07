@@ -720,6 +720,13 @@ object HelperBinderProtocol {
      */
     val TX_SET_CLUSTER_COVER: Int = IBinder.FIRST_CALL_TRANSACTION + 72  // 73
 
+    /**
+     * Exterior speaker (personal build): writeString(cmd), writeString(arg)
+     *   -> reply: writeInt(status), writeString(text). See [ExtSpeakerDaemon].
+     * An old daemon without this handler makes transact return false -> client returns null.
+     */
+    val TX_EXT_SPEAKER: Int = IBinder.FIRST_CALL_TRANSACTION + 73  // 74
+
     const val COVER_OP_CLEAR = 0
     const val COVER_OP_SET = 1
     const val COVER_OP_REASSERT = 2

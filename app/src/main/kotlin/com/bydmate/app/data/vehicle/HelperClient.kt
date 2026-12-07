@@ -738,6 +738,9 @@ interface HelperClient {
 
     /** Clears the cluster music card cover back to "default" and removes staged PNGs (#425). */
     suspend fun clearClusterCover(): ClusterCoverReply? = null
+
+    /** Exterior speaker verb (TX_EXT_SPEAKER): (status, text), null when the daemon is unreachable or old. */
+    suspend fun extSpeaker(cmd: String, arg: String = ""): Pair<Int, String>? = null
 }
 
 @Singleton
@@ -1539,6 +1542,15 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
     override suspend fun clearClusterCover(): ClusterCoverReply? =
         transactClusterCover(HelperBinderProtocol.COVER_OP_CLEAR, null)
 
+    override suspend fun extSpeaker(cmd: String, arg: String): Pair<Int, String>? =
+        transactParsed(HelperBinderProtocol.TX_EXT_SPEAKER, { p ->
+            p.writeString(cmd)
+            p.writeString(arg)
+        }, timeoutMs = EXT_SPEAKER_TIMEOUT_MS) { reply ->
+            if (reply.dataAvail() < 4) return@transactParsed null
+            reply.readInt() to (reply.readString() ?: "")
+        }
+
     private suspend fun transactClusterCover(op: Int, png: ByteArray?): ClusterCoverReply? =
         transactParsed(HelperBinderProtocol.TX_SET_CLUSTER_COVER, { p ->
             p.writeInt(op)
@@ -1743,6 +1755,9 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
          *  staying well below the reroute reaction budget. FORCE_TIMEOUT_MS (15 s) would be
          *  wrong since this call runs inside the session mutex on every media-key reroute. */
         private const val RAISE_TIMEOUT_MS = 4_500L
+        /** Exterior speaker: the first probe may scan BYD system APKs for the amplifier classes. */
+        const val EXT_SPEAKER_TIMEOUT_MS = 20_000L
+
         /** TX_DUMP_FIDS budget: daemon loads SDK classes + iterates all declared fields + marshals
          *  the joined string. 4.5 s matches RAISE_TIMEOUT_MS (same cold-DiLink baseline); no mutex
          *  is held during this call so the budget can be generous. Applied PER chunk transact. */

@@ -1,0 +1,251 @@
+package com.bydmate.app.speaker
+
+import android.content.Context
+import android.util.Log
+import com.bydmate.app.data.remote.DiParsData
+import com.bydmate.app.data.vehicle.HelperClient
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.PI
+import kotlin.math.sin
+
+/**
+ * Exterior speaker features (personal build): lock/unlock chimes, a forward low-speed pedestrian
+ * warning, playing a chosen file and a live megaphone. The speaker itself is driven by the
+ * shell-uid helper ([com.bydmate.app.helper.ExtSpeakerDaemon]); this class decides when.
+ *
+ * Every sound is our own: the chimes and the hum are generated here, and the pedestrian warning
+ * can instead use the car's own exterior sound (BYD's ESS sources). File and megaphone only
+ * work in P, so nothing but the warning ever plays outside while driving.
+ */
+@Singleton
+class ExternalSpeaker @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val helper: HelperClient,
+) {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val mutex = Mutex()
+    private var scope: CoroutineScope? = null
+    @Volatile private var lastLock: Int? = null
+    @Volatile private var pedOn = false
+    @Volatile private var pedSound = ""
+    @Volatile private var lastFreqSent = 0
+    @Volatile private var routed = false
+    @Volatile var lastData: DiParsData? = null
+        private set
+
+    init {
+        instance = this
+    }
+
+    val enabled get() = prefs.getBoolean(KEY_ENABLED, false)
+    val lockSounds get() = prefs.getBoolean(KEY_LOCK_SOUNDS, true)
+    val pedEnabled get() = prefs.getBoolean(KEY_PED, true)
+    val pedKmh get() = prefs.getInt(KEY_PED_KMH, DEFAULT_PED_KMH)
+    val pedSoundPref: String get() = prefs.getString(KEY_PED_SOUND, SOUND_POWER) ?: SOUND_POWER
+
+    fun start(scope: CoroutineScope) {
+        this.scope = scope
+    }
+
+    fun stop() {
+        val s = scope ?: return
+        s.launch(Dispatchers.IO) { send("stop"); send("ess_off") }
+        pedOn = false
+    }
+
+    /** Called on every vehicle poll (about once a second while the car is on). */
+    fun onPollSnapshot(data: DiParsData) {
+        lastData = data
+        val s = scope ?: return
+        if (!enabled) {
+            if (pedOn) s.launch(Dispatchers.IO) { pedestrian(false, null) }
+            lastLock = data.lockFL
+            return
+        }
+        val lock = data.lockFL
+        val prev = lastLock
+        lastLock = lock
+        if (lockSounds && prev != null && lock != null && prev != lock) {
+            if (prev == LOCK_UNLOCKED && lock == LOCK_LOCKED) s.launch(Dispatchers.IO) { playChime(locked = true) }
+            if (prev == LOCK_LOCKED && lock == LOCK_UNLOCKED) s.launch(Dispatchers.IO) { playChime(locked = false) }
+        }
+        // Forward creep in D only: the car already sounds its own reverse warning.
+        val speed = data.speed
+        val want = pedEnabled && data.gear == GEAR_D && speed != null && speed < pedKmh
+        if (want != pedOn || (want && pedSound != pedSoundPref)) {
+            s.launch(Dispatchers.IO) { pedestrian(want, speed) }
+        } else if (want && pedSound == SOUND_HUM && speed != null) {
+            val hz = humHz(speed)
+            if (kotlin.math.abs(hz - lastFreqSent) >= 8) {
+                lastFreqSent = hz
+                s.launch(Dispatchers.IO) { send("tone_freq", hz.toString()) }
+            }
+        }
+    }
+
+    private suspend fun pedestrian(on: Boolean, speed: Int?) = mutex.withLock {
+        // Turn off whatever source was running before switching.
+        if (pedOn) {
+            if (pedSound == SOUND_HUM) send("tone_off") else send("ess_off")
+            pedOn = false
+        }
+        if (!on) return@withLock
+        val sound = pedSoundPref
+        if (sound == SOUND_HUM) {
+            ensureRoute()
+            lastFreqSent = humHz(speed ?: 0)
+            send("tone_on", lastFreqSent.toString())
+        } else {
+            send("ess_on", "$sound:high")
+        }
+        pedSound = sound
+        pedOn = true
+    }
+
+    private fun humHz(speed: Int) = 220 + speed.coerceIn(0, 40) * 8
+
+    private suspend fun ensureRoute() {
+        if (routed) return
+        send("route_on")
+        routed = true
+    }
+
+    private suspend fun playChime(locked: Boolean) {
+        val f = chimeFile(locked)
+        ensureRoute()
+        send("play", f.absolutePath)
+    }
+
+    // ---- actions from Settings ----
+
+    val parked: Boolean
+        get() {
+            val d = lastData ?: return true
+            return d.gear == GEAR_P || (d.gear == null && (d.speed ?: 0) == 0)
+        }
+
+    suspend fun probe(): String {
+        val r = helper.extSpeaker("probe") ?: return "The BYDMate helper did not answer (ADB helper not running or outdated)."
+        return r.second
+    }
+
+    suspend fun testCarSound(source: String): String {
+        val on = send("ess_on", "$source:high")
+        kotlinx.coroutines.delay(TEST_MS)
+        val off = send("ess_off")
+        return "on:\n$on\n\noff:\n$off"
+    }
+
+    suspend fun testHum(): String {
+        ensureRoute()
+        val on = send("tone_on", "300")
+        kotlinx.coroutines.delay(TEST_MS)
+        send("tone_off")
+        return on
+    }
+
+    suspend fun testChime(locked: Boolean): String {
+        ensureRoute()
+        return send("play", chimeFile(locked).absolutePath)
+    }
+
+    /** Copies the chosen audio next to the chimes (a place the helper can read) and plays it. */
+    suspend fun playFile(open: () -> InputStream?): String {
+        if (!parked) return "Only in P."
+        val dir = soundDir()
+        val f = File(dir, "user_sound")
+        open()?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return "Could not read the file."
+        ensureRoute()
+        return send("play", f.absolutePath)
+    }
+
+    suspend fun megaphone(on: Boolean): String {
+        if (on && !parked) return "Only in P."
+        if (on) ensureRoute()
+        return send(if (on) "mic_on" else "mic_off")
+    }
+
+    suspend fun stopAll(): String {
+        pedOn = false
+        send("ess_off")
+        return send("stop")
+    }
+
+    private suspend fun send(cmd: String, arg: String = ""): String {
+        val r = runCatching { helper.extSpeaker(cmd, arg) }.getOrNull()
+        val text = r?.second ?: "helper not available"
+        Log.i(TAG, "$cmd($arg) -> ${r?.first} $text")
+        return text
+    }
+
+    // ---- our own chimes ----
+
+    private fun soundDir(): File =
+        (context.getExternalFilesDir("speaker") ?: File(context.filesDir, "speaker")).apply { mkdirs() }
+
+    private fun chimeFile(locked: Boolean): File {
+        val f = File(soundDir(), if (locked) "chime_lock.wav" else "chime_unlock.wav")
+        if (!f.exists()) {
+            // Lock: two falling notes. Unlock: two rising notes. Soft sine with a short fade.
+            val notes = if (locked) listOf(988.0, 740.0) else listOf(740.0, 988.0)
+            f.writeBytes(wav(notes, noteMs = 160, gapMs = 40))
+        }
+        return f
+    }
+
+    private fun wav(notes: List<Double>, noteMs: Int, gapMs: Int): ByteArray {
+        val rate = 22050
+        val samples = ArrayList<Short>()
+        for (hz in notes) {
+            val n = rate * noteMs / 1000
+            for (i in 0 until n) {
+                val env = minOf(1.0, i / (rate * 0.01), (n - i) / (rate * 0.06))
+                samples += (sin(2 * PI * hz * i / rate) * env * 14000).toInt().toShort()
+            }
+            repeat(rate * gapMs / 1000) { samples += 0 }
+        }
+        val data = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        samples.forEach { data.putShort(it) }
+        val body = data.array()
+        val h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        h.put("RIFF".toByteArray()); h.putInt(36 + body.size); h.put("WAVE".toByteArray())
+        h.put("fmt ".toByteArray()); h.putInt(16); h.putShort(1); h.putShort(1)
+        h.putInt(rate); h.putInt(rate * 2); h.putShort(2); h.putShort(16)
+        h.put("data".toByteArray()); h.putInt(body.size)
+        return h.array() + body
+    }
+
+    companion object {
+        private const val TAG = "ExternalSpeaker"
+        const val PREFS = "external_speaker"
+        const val KEY_ENABLED = "enabled"
+        const val KEY_LOCK_SOUNDS = "lock_sounds"
+        const val KEY_PED = "pedestrian"
+        const val KEY_PED_KMH = "pedestrian_kmh"
+        const val KEY_PED_SOUND = "pedestrian_sound"
+        const val DEFAULT_PED_KMH = 20
+        const val SOUND_POWER = "POWER"
+        const val SOUND_SCI_FI = "SCI_FI"
+        const val SOUND_HUM = "HUM"
+        private const val GEAR_P = 1
+        private const val GEAR_D = 4
+        private const val LOCK_UNLOCKED = 1
+        private const val LOCK_LOCKED = 2
+        private const val TEST_MS = 5_000L
+
+        /** Set once Hilt builds the singleton; the Settings card reaches the controller through it. */
+        @Volatile var instance: ExternalSpeaker? = null
+            private set
+    }
+}

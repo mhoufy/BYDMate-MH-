@@ -1,0 +1,201 @@
+package com.bydmate.app.ui.settings
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.bydmate.app.R
+import com.bydmate.app.speaker.ExternalSpeaker
+import com.bydmate.app.ui.theme.CardSurfaceElevated
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+/** Exterior speaker settings and tests (personal build). */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExternalSpeakerCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences(ExternalSpeaker.PREFS, android.content.Context.MODE_PRIVATE) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean(ExternalSpeaker.KEY_ENABLED, false)) }
+    var lockSounds by remember { mutableStateOf(prefs.getBoolean(ExternalSpeaker.KEY_LOCK_SOUNDS, true)) }
+    var ped by remember { mutableStateOf(prefs.getBoolean(ExternalSpeaker.KEY_PED, true)) }
+    var pedKmh by remember { mutableStateOf(prefs.getInt(ExternalSpeaker.KEY_PED_KMH, ExternalSpeaker.DEFAULT_PED_KMH)) }
+    var pedSound by remember {
+        mutableStateOf(prefs.getString(ExternalSpeaker.KEY_PED_SOUND, ExternalSpeaker.SOUND_POWER) ?: ExternalSpeaker.SOUND_POWER)
+    }
+    var megaOn by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val noHelper = stringResource(R.string.settings_extspk_no_service)
+
+    fun run(block: suspend (ExternalSpeaker) -> String) {
+        val spk = ExternalSpeaker.instance
+        if (spk == null) {
+            result = noHelper
+            return
+        }
+        busy = true
+        scope.launch {
+            val text = withContext(Dispatchers.IO) { runCatching { block(spk) }.getOrElse { it.toString() } }
+            busy = false
+            result = text
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) run { it.playFile { context.contentResolver.openInputStream(uri) } }
+    }
+
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+            SettingToggleRow(
+                title = stringResource(R.string.settings_extspk_title),
+                description = stringResource(R.string.settings_extspk_desc),
+                checked = enabled,
+                onCheckedChange = {
+                    enabled = it
+                    prefs.edit().putBoolean(ExternalSpeaker.KEY_ENABLED, it).apply()
+                    if (!it) run { s -> s.stopAll() }
+                },
+            )
+            if (enabled) {
+                SettingDivider()
+                SettingToggleRow(
+                    title = stringResource(R.string.settings_extspk_lock_title),
+                    description = stringResource(R.string.settings_extspk_lock_desc),
+                    checked = lockSounds,
+                    onCheckedChange = {
+                        lockSounds = it
+                        prefs.edit().putBoolean(ExternalSpeaker.KEY_LOCK_SOUNDS, it).apply()
+                    },
+                )
+                SettingDivider()
+                SettingToggleRow(
+                    title = stringResource(R.string.settings_extspk_ped_title),
+                    description = stringResource(R.string.settings_extspk_ped_desc),
+                    checked = ped,
+                    onCheckedChange = {
+                        ped = it
+                        prefs.edit().putBoolean(ExternalSpeaker.KEY_PED, it).apply()
+                    },
+                )
+                if (ped) {
+                    SettingDivider()
+                    SettingSliderRow(
+                        title = stringResource(R.string.settings_extspk_ped_speed_title),
+                        value = pedKmh.toFloat(),
+                        onValueChange = { pedKmh = it.roundToInt() },
+                        valueRange = 5f..30f,
+                        valueLabel = "$pedKmh km/h",
+                        steps = 30 - 5 - 1,
+                        onValueChangeFinished = { prefs.edit().putInt(ExternalSpeaker.KEY_PED_KMH, pedKmh).apply() },
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    ) {
+                        listOf(
+                            ExternalSpeaker.SOUND_POWER to stringResource(R.string.settings_extspk_sound_power),
+                            ExternalSpeaker.SOUND_SCI_FI to stringResource(R.string.settings_extspk_sound_scifi),
+                            ExternalSpeaker.SOUND_HUM to stringResource(R.string.settings_extspk_sound_hum),
+                        ).forEach { (key, label) ->
+                            FilterChip(
+                                selected = pedSound == key,
+                                onClick = {
+                                    pedSound = key
+                                    prefs.edit().putString(ExternalSpeaker.KEY_PED_SOUND, key).apply()
+                                },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                }
+                SettingDivider()
+                SettingActionRow(
+                    title = stringResource(R.string.settings_extspk_test_title),
+                    description = stringResource(R.string.settings_extspk_test_desc),
+                    buttonLabel = stringResource(R.string.settings_extspk_test_ped),
+                    onClick = {
+                        if (!busy) run { s ->
+                            if (pedSound == ExternalSpeaker.SOUND_HUM) s.testHum() else s.testCarSound(pedSound)
+                        }
+                    },
+                    secondButtonLabel = stringResource(R.string.settings_extspk_test_chime),
+                    onSecondClick = { if (!busy) run { s -> s.testChime(locked = false) } },
+                )
+                SettingDivider()
+                SettingActionRow(
+                    title = stringResource(R.string.settings_extspk_play_title),
+                    description = stringResource(R.string.settings_extspk_play_desc),
+                    buttonLabel = stringResource(
+                        if (megaOn) R.string.settings_extspk_mega_stop else R.string.settings_extspk_mega_start,
+                    ),
+                    onClick = {
+                        val next = !megaOn
+                        megaOn = next
+                        run { s -> s.megaphone(next) }
+                    },
+                    secondButtonLabel = stringResource(R.string.settings_extspk_play_file),
+                    onSecondClick = { runCatching { picker.launch("audio/*") } },
+                )
+                SettingDivider()
+                SettingActionRow(
+                    title = stringResource(R.string.settings_extspk_probe_title),
+                    description = stringResource(R.string.settings_extspk_probe_desc),
+                    buttonLabel = stringResource(R.string.settings_extspk_probe_button),
+                    onClick = { if (!busy) run { s -> s.probe() } },
+                    secondButtonLabel = stringResource(R.string.settings_extspk_stop),
+                    onSecondClick = {
+                        megaOn = false
+                        run { s -> s.stopAll() }
+                    },
+                )
+            }
+        }
+    }
+    result?.let { text ->
+        AlertDialog(
+            onDismissRequest = { result = null },
+            confirmButton = { TextButton(onClick = { result = null }) { Text("OK") } },
+            title = { Text(stringResource(R.string.settings_extspk_title)) },
+            text = {
+                Box(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+        )
+    }
+}

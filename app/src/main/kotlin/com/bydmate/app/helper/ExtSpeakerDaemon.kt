@@ -1,0 +1,327 @@
+package com.bydmate.app.helper
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.os.IBinder
+import android.os.Parcel
+import android.util.Log
+import dalvik.system.PathClassLoader
+import java.io.File
+import kotlin.math.PI
+import kotlin.math.sin
+
+/**
+ * Exterior speaker (personal build), run in the shell-uid helper: the car only lets a privileged
+ * process drive its outside speaker. Everything is found by name on the car itself through BYD's
+ * own system classes — the amplifier service behind "autoservice"
+ * (com.byd.car.feature.amplifier.ICarAmplifierService: setExteriorSpeakerSwitchEnable,
+ * setESSEnabled, setESSVolume, setESSAudioSource) and the setting device's outside-broadcast
+ * switches — so nothing car-specific is hard-coded and nothing is borrowed from other apps.
+ *
+ * Verbs (cmd, arg) -> (status, text):
+ *   probe                      what this car exposes (for the Settings check)
+ *   ess_on  "SOURCE:high|low"  the car's own exterior sound on, e.g. "POWER:high"
+ *   ess_off
+ *   route_on / route_off       setting-device "outside broadcast" switches
+ *   usage   "<int>"            AudioAttributes usage for our own playback (default 12, navigation)
+ *   play    "<path>"           play a file through the outside route
+ *   tone_on "<hz>" / tone_freq "<hz>" / tone_off   our own synthesized pedestrian hum
+ *   mic_on / mic_off           live megaphone: microphone straight to the outside route
+ *   stop                       everything of ours off
+ */
+object ExtSpeakerDaemon {
+    private const val TAG = "bydmate_extspk"
+    private const val AMP_STUB = "com.byd.car.feature.amplifier.ICarAmplifierService\$Stub"
+    private const val AMP_SOURCE = "com.byd.car.feature.amplifier.ESSAudioSource"
+    private const val ENUM_PARCEL = "com.byd.car.EnumParcel"
+    private const val SETTING_DEVICE = "android.hardware.bydauto.setting.BYDAutoSettingDevice"
+    private const val FEATURE_IDS = "android.hardware.bydauto.BYDAutoFeatureIds"
+    private val ROUTE_WORDS = listOf("VoiceBroadcast", "OutsideCar", "OutsideVoice", "PASpeaker", "ExternalSpeaker", "ExteriorSpeaker")
+    private val FEATURE_WORDS = listOf("SPEAKER", "EXTERIOR", "EXT_AMP", "OUTSIDE", "ESS", "AVAS", "PEDESTRIAN")
+    private const val RATE = 22050
+
+    @Volatile private var loader: ClassLoader? = null
+    @Volatile private var usage = AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE
+    @Volatile private var player: MediaPlayer? = null
+    @Volatile private var toneThread: Thread? = null
+    @Volatile private var toneHz = 300.0
+    @Volatile private var micThread: Thread? = null
+
+    fun handle(context: Context?, cmd: String, arg: String): Pair<Int, String> = try {
+        when (cmd) {
+            "probe" -> 0 to probe(context)
+            "ess_on" -> ess(true, arg)
+            "ess_off" -> ess(false, "")
+            "route_on" -> route(context, true)
+            "route_off" -> route(context, false)
+            "usage" -> { usage = arg.toIntOrNull() ?: usage; 0 to "usage=$usage" }
+            "play" -> play(arg)
+            "tone_on" -> { toneHz = arg.toDoubleOrNull() ?: toneHz; toneOn(); 0 to "tone on ${toneHz}Hz" }
+            "tone_freq" -> { toneHz = arg.toDoubleOrNull() ?: toneHz; 0 to "tone ${toneHz}Hz" }
+            "tone_off" -> { toneOff(); 0 to "tone off" }
+            "mic_on" -> micOn()
+            "mic_off" -> { micOff(); 0 to "mic off" }
+            "stop" -> { stopAll(); 0 to "stopped" }
+            else -> -2 to "unknown verb $cmd"
+        }
+    } catch (t: Throwable) {
+        Log.w(TAG, "$cmd($arg) failed", t)
+        -1 to "$cmd failed: ${t.javaClass.simpleName}: ${t.message}"
+    }
+
+    // ---- BYD classes, found on the car ----
+
+    /** Boot class path first; else BYD system APKs/jars that may carry the amplifier classes. */
+    private fun cls(name: String): Class<*>? {
+        runCatching { return Class.forName(name) }
+        loader?.let { l -> runCatching { return l.loadClass(name) } }
+        val candidates = sequenceOf("/system/framework", "/system/app", "/system/priv-app", "/vendor/app", "/product/app")
+            .flatMap { root -> File(root).walkTopDown().maxDepth(2).filter { it.isFile } }
+            .filter { f ->
+                val n = f.name.lowercase()
+                (n.endsWith(".jar") || n.endsWith(".apk")) &&
+                    (n.contains("auto") || n.contains("car") || n.contains("byd") || n.contains("amplifier"))
+            }
+        for (f in candidates) {
+            val l = runCatching { PathClassLoader(f.absolutePath, ExtSpeakerDaemon::class.java.classLoader) }.getOrNull() ?: continue
+            val c = runCatching { l.loadClass(name) }.getOrNull()
+            if (c != null) {
+                loader = l
+                Log.i(TAG, "found $name in ${f.absolutePath}")
+                return c
+            }
+        }
+        return null
+    }
+
+    private fun autoservice(): IBinder? = runCatching {
+        Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
+            .invoke(null, "autoservice") as IBinder?
+    }.getOrNull()
+
+    private fun amplifier(): Any? {
+        val binder = autoservice() ?: return null
+        val stub = cls(AMP_STUB) ?: return null
+        return stub.getMethod("asInterface", IBinder::class.java).invoke(null, binder)
+    }
+
+    private fun sourceValue(name: String, paramType: Class<*>): Any? {
+        val enumCls = cls(AMP_SOURCE) ?: return null
+        val constant = enumCls.enumConstants?.firstOrNull { (it as Enum<*>).name == name.uppercase() }
+            ?: enumCls.enumConstants?.firstOrNull()
+            ?: return null
+        if (paramType.isAssignableFrom(enumCls)) return constant
+        val ep = cls(ENUM_PARCEL) ?: return null
+        return ep.getDeclaredMethod("wrap", Enum::class.java).apply { isAccessible = true }.invoke(null, constant)
+    }
+
+    /** Calls the first one-argument method named [name] on [target], adapting [value] to its type. */
+    private fun call1(target: Any, name: String, value: Any): String {
+        val m = target.javaClass.methods.firstOrNull { it.name == name && it.parameterTypes.size == 1 }
+            ?: return "$name: not found"
+        val p = m.parameterTypes[0]
+        val arg: Any? = when {
+            p == java.lang.Boolean.TYPE || p == java.lang.Boolean::class.java -> value == true || value == 1
+            p == Integer.TYPE || p == Integer::class.java -> if (value == true) 1 else if (value == false) 0 else value
+            value is String -> sourceValue(value, p)
+            else -> value
+        }
+        val r = m.invoke(target, arg)
+        return "$name(${arg}) = $r"
+    }
+
+    private fun ess(on: Boolean, arg: String): Pair<Int, String> {
+        val amp = amplifier() ?: return -1 to "amplifier service not available"
+        val parts = arg.split(":")
+        val source = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "POWER"
+        val high = parts.getOrNull(1) != "low"
+        val log = mutableListOf<String>()
+        if (on) {
+            log += runCatching { call1(amp, "setExteriorSpeakerSwitchEnable", true) }.getOrElse { "switch: ${it.cause ?: it}" }
+            log += runCatching { call1(amp, "setESSEnabled", true) }.getOrElse { "ess: ${it.cause ?: it}" }
+            log += runCatching { call1(amp, "setESSVolume", high) }.getOrElse { "volume: ${it.cause ?: it}" }
+            log += runCatching { call1(amp, "setESSAudioSource", source) }.getOrElse { "source: ${it.cause ?: it}" }
+        } else {
+            log += runCatching { call1(amp, "setESSEnabled", false) }.getOrElse { "ess: ${it.cause ?: it}" }
+            log += runCatching { call1(amp, "setExteriorSpeakerSwitchEnable", false) }.getOrElse { "switch: ${it.cause ?: it}" }
+        }
+        Log.i(TAG, "ess(${if (on) "on" else "off"} $arg): $log")
+        return 0 to log.joinToString("\n")
+    }
+
+    private fun settingDevice(context: Context?): Any? {
+        val c = cls(SETTING_DEVICE) ?: return null
+        return runCatching { c.getMethod("getInstance", Context::class.java).invoke(null, context) }.getOrNull()
+    }
+
+    private fun route(context: Context?, on: Boolean): Pair<Int, String> {
+        val dev = settingDevice(context) ?: return -1 to "setting device not available"
+        val hits = dev.javaClass.methods.filter { m ->
+            m.name.startsWith("set") && m.parameterTypes.size == 1 && ROUTE_WORDS.any { m.name.contains(it, true) }
+        }
+        if (hits.isEmpty()) return -1 to "no outside-broadcast switch on this car"
+        val log = hits.map { m -> runCatching { call1(dev, m.name, on) }.getOrElse { "${m.name}: ${it.cause ?: it}" } }
+        Log.i(TAG, "route($on): $log")
+        return 0 to log.joinToString("\n")
+    }
+
+    private fun probe(context: Context?): String = buildString {
+        appendLine("autoservice: ${autoservice() != null}")
+        val stub = cls(AMP_STUB)
+        appendLine("amplifier classes: ${stub != null}${loader?.let { " (system apk)" } ?: ""}")
+        val amp = runCatching { amplifier() }.getOrNull()
+        appendLine("amplifier service: ${amp != null}")
+        amp?.javaClass?.methods
+            ?.filter { it.declaringClass.name.contains("amplifier", true) || it.name.contains("ESS") || it.name.contains("Speaker") }
+            ?.map { m -> m.name + "(" + m.parameterTypes.joinToString { it.simpleName } + ")" }
+            ?.distinct()?.sorted()
+            ?.forEach { appendLine("  $it") }
+        if (amp != null) {
+            for (g in listOf("isESSEnabled", "isESSVolumeHigh", "getESSAudioSource", "isExteriorSpeakerSwitchEnable")) {
+                val m = amp.javaClass.methods.firstOrNull { it.name == g && it.parameterTypes.isEmpty() } ?: continue
+                appendLine("  $g = ${runCatching { m.invoke(amp) }.getOrElse { it.cause ?: it }}")
+            }
+        }
+        cls(AMP_SOURCE)?.enumConstants?.let { appendLine("sound sources: ${it.joinToString { e -> (e as Enum<*>).name }}") }
+        val dev = settingDevice(context)
+        appendLine("setting device: ${dev != null}")
+        dev?.javaClass?.methods?.filter { m -> ROUTE_WORDS.any { m.name.contains(it, true) } }
+            ?.map { it.name + "(" + it.parameterTypes.joinToString { p -> p.simpleName } + ")" }?.distinct()?.sorted()
+            ?.forEach { appendLine("  $it") }
+        cls(FEATURE_IDS)?.declaredFields
+            ?.filter { f -> FEATURE_WORDS.any { f.name.contains(it) } }
+            ?.mapNotNull { f -> runCatching { f.isAccessible = true; "${f.name}=0x%08X".format(f.getInt(null)) }.getOrNull() }
+            ?.take(40)?.let { if (it.isNotEmpty()) appendLine("feature ids:\n  " + it.joinToString("\n  ")) }
+        appendLine("playback usage: $usage")
+    }
+
+    // ---- our own playback ----
+
+    private fun attributes(): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(usage)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    private fun play(path: String): Pair<Int, String> {
+        val f = File(path)
+        if (!f.canRead()) return -1 to "cannot read $path"
+        player?.runCatching { stop(); release() }
+        val mp = MediaPlayer()
+        mp.setAudioAttributes(attributes())
+        mp.setDataSource(f.absolutePath)
+        mp.setOnCompletionListener { it.release(); if (player === it) player = null }
+        mp.prepare()
+        mp.start()
+        player = mp
+        return 0 to "playing ${f.name} (${mp.duration} ms)"
+    }
+
+    private fun track(bufferBytes: Int): AudioTrack = AudioTrack.Builder()
+        .setAudioAttributes(attributes())
+        .setAudioFormat(
+            AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
+        )
+        .setBufferSizeInBytes(bufferBytes)
+        .setTransferMode(AudioTrack.MODE_STREAM)
+        .build()
+
+    /** A soft two-tone hum whose pitch follows [toneHz]; our own sound, nothing sampled. */
+    private fun toneOn() {
+        if (toneThread != null) return
+        val t = Thread {
+            val buf = ShortArray(RATE / 20)
+            val min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val at = track(maxOf(min, buf.size * 4))
+            at.play()
+            var phase1 = 0.0
+            var phase2 = 0.0
+            var lfo = 0.0
+            try {
+                while (toneThread === Thread.currentThread()) {
+                    val f = toneHz
+                    for (i in buf.indices) {
+                        phase1 += 2 * PI * f / RATE
+                        phase2 += 2 * PI * f * 1.5 / RATE
+                        lfo += 2 * PI * 3.0 / RATE
+                        val amp = 0.75 + 0.25 * sin(lfo)
+                        val s = (0.6 * sin(phase1) + 0.3 * sin(phase2)) * amp
+                        buf[i] = (s * 12000).toInt().toShort()
+                    }
+                    if (phase1 > 2 * PI * 1000) phase1 %= 2 * PI
+                    if (phase2 > 2 * PI * 1000) phase2 %= 2 * PI
+                    at.write(buf, 0, buf.size)
+                }
+            } finally {
+                runCatching { at.stop(); at.release() }
+            }
+        }
+        toneThread = t
+        t.start()
+    }
+
+    private fun toneOff() {
+        toneThread = null
+    }
+
+    private fun micOn(): Pair<Int, String> {
+        if (micThread != null) return 0 to "mic already on"
+        val inRate = 16000
+        val minIn = AudioRecord.getMinBufferSize(inRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (minIn <= 0) return -1 to "microphone unavailable"
+        val t = Thread {
+            val rec = AudioRecord(MediaRecorder.AudioSource.MIC, inRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minIn * 2)
+            val out = AudioTrack.Builder()
+                .setAudioAttributes(attributes())
+                .setAudioFormat(
+                    AudioFormat.Builder().setSampleRate(inRate).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
+                )
+                .setBufferSizeInBytes(minIn * 2)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            val buf = ShortArray(minIn / 2)
+            try {
+                rec.startRecording()
+                out.play()
+                while (micThread === Thread.currentThread()) {
+                    val n = rec.read(buf, 0, buf.size)
+                    if (n > 0) out.write(buf, 0, n)
+                }
+            } catch (e: Throwable) {
+                Log.w(TAG, "megaphone failed", e)
+            } finally {
+                runCatching { rec.stop(); rec.release() }
+                runCatching { out.stop(); out.release() }
+            }
+        }
+        micThread = t
+        t.start()
+        return 0 to "mic on"
+    }
+
+    private fun micOff() {
+        micThread = null
+    }
+
+    private fun stopAll() {
+        player?.runCatching { stop(); release() }
+        player = null
+        toneOff()
+        micOff()
+    }
+
+    /** Binder glue: request writeString(cmd), writeString(arg) -> reply writeInt(status), writeString(text). */
+    fun transact(context: Context?, data: Parcel, reply: Parcel?) {
+        val cmd = data.readString().orEmpty()
+        val arg = data.readString().orEmpty()
+        val (status, text) = handle(context, cmd, arg)
+        reply?.writeInt(status)
+        reply?.writeString(text)
+    }
+}

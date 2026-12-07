@@ -127,6 +127,7 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var hudController: com.bydmate.app.hud.HudController
     @Inject lateinit var fidPushChannel: com.bydmate.app.data.push.FidPushChannel
     @Inject lateinit var blindSpotController: com.bydmate.app.camera.BlindSpotController
+    @Inject lateinit var externalSpeaker: com.bydmate.app.speaker.ExternalSpeaker
     @Inject lateinit var clusterMusicBridge: com.bydmate.app.media.ClusterMusicBridge
     @Inject lateinit var logRecorder: com.bydmate.app.diagnostics.LogRecorder
     @Inject lateinit var splitPreferences: com.bydmate.app.split.SplitPreferences
@@ -891,6 +892,7 @@ class TrackingService : Service(), LocationListener {
         // Blind-spot pipeline: idle until the poll below reports the car near the speed
         // threshold, and only when the feature is switched on (default off).
         blindSpotController.start(serviceScope)
+        externalSpeaker.start(serviceScope)
         // Cluster music card: mirrors Yandex music the stock controller leaves blank.
         clusterMusicBridge.start(serviceScope) { reason -> notificationListenerGrant.ensure(reason) }
         // #325: an approved listener the framework never bound after a car start. Healthy starts
@@ -1344,6 +1346,7 @@ class TrackingService : Service(), LocationListener {
 
         alicePollingManager.stop()
         blindSpotController.stop()
+        externalSpeaker.stop()
         clusterMusicBridge.stop()
         cameraStateMonitor.stop()
         _cameraActive.value = false
@@ -1500,6 +1503,7 @@ class TrackingService : Service(), LocationListener {
                     lastDataAtMs = System.currentTimeMillis()
                     lastSample = sample
                     blindSpotController.onPollSnapshot(data)
+                    runCatching { externalSpeaker.onPollSnapshot(data) }
                     beltProbeLog.onSnapshot(data)
                     probeBatteryCurrent(data)
                     alicePollingManager.latestData = data
