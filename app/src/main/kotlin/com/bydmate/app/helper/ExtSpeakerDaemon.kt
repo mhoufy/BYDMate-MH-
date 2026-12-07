@@ -42,7 +42,14 @@ object ExtSpeakerDaemon {
     private const val SETTING_DEVICE = "android.hardware.bydauto.setting.BYDAutoSettingDevice"
     private const val FEATURE_IDS = "android.hardware.bydauto.BYDAutoFeatureIds"
     private val ROUTE_WORDS = listOf("VoiceBroadcast", "OutsideCar", "OutsideVoice", "PASpeaker", "ExternalSpeaker", "ExteriorSpeaker")
-    private val FEATURE_WORDS = listOf("SPEAKER", "EXTERIOR", "EXT_AMP", "OUTSIDE", "ESS", "AVAS", "PEDESTRIAN")
+    private val FEATURE_WORDS = listOf("AVAS", "EXTERIOR_SPEAKER", "EXT_AMP", "PEDESTRIAN", "OUTSIDE_SPEAKER", "OUTSIDE_VOICE")
+    private const val CONSTANTS = "android.hardware.bydauto.BYDAutoConstants"
+    /** Car settings BYDMate may write here: only these, never anything else. */
+    private val AVAS_WRITABLE = listOf("AUDIO_AVAS_SOUND_SOURCE_SET_SET", "AUDIO_EXTERIOR_SPEAKER_SWITCH_SET")
+    private val AVAS_READABLE = listOf("AUDIO_AVAS_SOUND_SOURCE_STATE", "AUDIO_AVAS_SOURCE_TYPE")
+
+    /** (tx, dev, fid, value, write) -> (status, value) through the helper's autoservice link. */
+    @Volatile private var io: ((Int, Int, Int, Int, Boolean) -> Pair<Int, Int>)? = null
     private const val RATE = 22050
 
     @Volatile private var loader: ClassLoader? = null
@@ -55,6 +62,8 @@ object ExtSpeakerDaemon {
     fun handle(context: Context?, cmd: String, arg: String): Pair<Int, String> = try {
         when (cmd) {
             "probe" -> 0 to probe(context)
+            "avas_read" -> 0 to avasRead()
+            "avas_set" -> avasSet(arg)
             "ess_on" -> ess(true, arg)
             "ess_off" -> ess(false, "")
             "route_on" -> route(context, true)
@@ -197,7 +206,55 @@ object ExtSpeakerDaemon {
             ?.filter { f -> FEATURE_WORDS.any { f.name.contains(it) } }
             ?.mapNotNull { f -> runCatching { f.isAccessible = true; "${f.name}=0x%08X".format(f.getInt(null)) }.getOrNull() }
             ?.take(40)?.let { if (it.isNotEmpty()) appendLine("feature ids:\n  " + it.joinToString("\n  ")) }
+        append(avasRead())
         appendLine("playback usage: $usage")
+    }
+
+    // ---- the car's own AVAS (pedestrian sound) settings ----
+
+    private fun fid(name: String): Int? = runCatching {
+        cls(FEATURE_IDS)?.getDeclaredField(name)?.apply { isAccessible = true }?.getInt(null)
+    }.getOrNull()
+
+    /** Device ids to try for audio settings: the car's own AUDIO and SETTING device constants. */
+    private fun devices(): List<Pair<String, Int>> {
+        val c = cls(CONSTANTS) ?: return emptyList()
+        return c.declaredFields.filter { f ->
+            f.name.startsWith("BYDAUTO_DEVICE_") && (f.name.contains("AUDIO") || f.name.contains("SETTING") || f.name.contains("MULTIMEDIA"))
+        }.mapNotNull { f -> runCatching { f.isAccessible = true; f.name.removePrefix("BYDAUTO_DEVICE_") to f.getInt(null) }.getOrNull() }
+    }
+
+    private fun avasRead(): String = buildString {
+        val link = io ?: return "helper link not ready"
+        val devs = devices()
+        appendLine("devices: ${devs.joinToString { "${it.first}=${it.second}" }.ifEmpty { "none found" }}")
+        for (name in AVAS_READABLE + AVAS_WRITABLE) {
+            val f = fid(name) ?: continue
+            val reads = devs.joinToString { (dn, d) ->
+                val (st, v) = runCatching { link(5, d, f, 0, false) }.getOrDefault(-1 to 0)
+                "$dn:${if (st == 0) v.toString() else "err$st/$v"}"
+            }
+            appendLine("$name = $reads")
+        }
+    }
+
+    /** arg "FIELD:value[:DEVICE]" — only the AVAS/exterior-speaker settings are accepted. */
+    private fun avasSet(arg: String): Pair<Int, String> {
+        val link = io ?: return -1 to "helper link not ready"
+        val parts = arg.split(":")
+        val name = parts.getOrNull(0).orEmpty()
+        if (name !in AVAS_WRITABLE) return -1 to "not allowed: $name"
+        val value = parts.getOrNull(1)?.toIntOrNull() ?: return -1 to "no value"
+        val f = fid(name) ?: return -1 to "$name not on this car"
+        val devs = devices().let { all ->
+            parts.getOrNull(2)?.let { want -> all.filter { it.first == want } }?.takeIf { it.isNotEmpty() } ?: all
+        }
+        val log = devs.map { (dn, d) ->
+            val (st, v) = runCatching { link(6, d, f, value, true) }.getOrDefault(-1 to 0)
+            "$dn: write $value -> status $st ($v)"
+        }
+        Log.i(TAG, "avas_set $arg: $log")
+        return 0 to (log.joinToString("\n") + "\n\nafter:\n" + avasRead())
     }
 
     // ---- our own playback ----
@@ -317,7 +374,13 @@ object ExtSpeakerDaemon {
     }
 
     /** Binder glue: request writeString(cmd), writeString(arg) -> reply writeInt(status), writeString(text). */
-    fun transact(context: Context?, data: Parcel, reply: Parcel?) {
+    fun transact(
+        context: Context?,
+        data: Parcel,
+        reply: Parcel?,
+        link: (Int, Int, Int, Int, Boolean) -> Pair<Int, Int>,
+    ) {
+        io = link
         val cmd = data.readString().orEmpty()
         val arg = data.readString().orEmpty()
         val (status, text) = handle(context, cmd, arg)

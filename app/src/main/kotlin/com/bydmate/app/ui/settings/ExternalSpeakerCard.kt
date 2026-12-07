@@ -128,6 +128,7 @@ internal fun ExternalSpeakerCard() {
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     ) {
                         listOf(
+                            ExternalSpeaker.SOUND_AVAS to stringResource(R.string.settings_extspk_sound_avas),
                             ExternalSpeaker.SOUND_POWER to stringResource(R.string.settings_extspk_sound_power),
                             ExternalSpeaker.SOUND_SCI_FI to stringResource(R.string.settings_extspk_sound_scifi),
                             ExternalSpeaker.SOUND_HUM to stringResource(R.string.settings_extspk_sound_hum),
@@ -142,6 +143,32 @@ internal fun ExternalSpeakerCard() {
                             )
                         }
                     }
+                }
+                SettingDivider()
+                SettingActionRow(
+                    title = stringResource(R.string.settings_extspk_avas_title),
+                    description = stringResource(R.string.settings_extspk_avas_desc),
+                    buttonLabel = stringResource(R.string.settings_extspk_avas_switch_on),
+                    onClick = { if (!busy) run { s -> s.avasSet(ExternalSpeaker.AVAS_SWITCH, 1) } },
+                    secondButtonLabel = stringResource(R.string.settings_extspk_avas_read),
+                    onSecondClick = { if (!busy) run { s -> s.avasRead() } },
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                ) {
+                    (0..3).forEach { v ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { if (!busy) run { s -> s.avasSet(ExternalSpeaker.AVAS_SOURCE, v) } },
+                            label = { Text(stringResource(R.string.settings_extspk_avas_sound, v)) },
+                        )
+                    }
+                    FilterChip(
+                        selected = false,
+                        onClick = { if (!busy) run { s -> s.avasSet(ExternalSpeaker.AVAS_SWITCH, 0) } },
+                        label = { Text(stringResource(R.string.settings_extspk_avas_switch_off)) },
+                    )
                 }
                 SettingDivider()
                 SettingActionRow(

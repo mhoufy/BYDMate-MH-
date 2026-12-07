@@ -95,6 +95,8 @@ class ExternalSpeaker @Inject constructor(
     }
 
     private suspend fun pedestrian(on: Boolean, speed: Int?) = mutex.withLock {
+        // The car's own AVAS runs by itself once switched on in Settings: nothing to drive here.
+        if (pedSoundPref == SOUND_AVAS && !pedOn) return@withLock
         // Turn off whatever source was running before switching.
         if (pedOn) {
             if (pedSound == SOUND_HUM) send("tone_off") else send("ess_off")
@@ -176,6 +178,12 @@ class ExternalSpeaker @Inject constructor(
         return send(if (on) "mic_on" else "mic_off")
     }
 
+    /** Current AVAS settings as the car reports them. */
+    suspend fun avasRead(): String = send("avas_read")
+
+    /** Writes one of the car's AVAS settings and returns the read-back. */
+    suspend fun avasSet(field: String, value: Int): String = send("avas_set", "$field:$value")
+
     suspend fun stopAll(): String {
         pedOn = false
         send("ess_off")
@@ -238,6 +246,9 @@ class ExternalSpeaker @Inject constructor(
         const val SOUND_POWER = "POWER"
         const val SOUND_SCI_FI = "SCI_FI"
         const val SOUND_HUM = "HUM"
+        const val SOUND_AVAS = "AVAS"
+        const val AVAS_SOURCE = "AUDIO_AVAS_SOUND_SOURCE_SET_SET"
+        const val AVAS_SWITCH = "AUDIO_EXTERIOR_SPEAKER_SWITCH_SET"
         private const val GEAR_P = 1
         private const val GEAR_D = 4
         private const val LOCK_UNLOCKED = 1

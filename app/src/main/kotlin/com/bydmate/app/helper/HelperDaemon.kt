@@ -307,7 +307,12 @@ fun main(args: Array<String>) {
 
                 HelperBinderProtocol.TX_SET_CLUSTER_COVER -> handleClusterCoverTransact(data, reply)
 
-                HelperBinderProtocol.TX_EXT_SPEAKER -> { ExtSpeakerDaemon.transact(systemContext, data, reply); true }
+                HelperBinderProtocol.TX_EXT_SPEAKER -> {
+                    ExtSpeakerDaemon.transact(systemContext, data, reply) { tx, dev, fid, value, write ->
+                        autoserviceTransact(svc, autoIface, tx, dev, fid, value, writeValue = write)
+                    }
+                    true
+                }
 
                 HelperBinderProtocol.TX_CREATE_VIRTUAL_DISPLAY -> {
                     var logFlags = 0; var logWidth = 0; var logHeight = 0

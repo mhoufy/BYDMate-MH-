@@ -67,4 +67,11 @@
     <string name="settings_extspk_probe_desc">Shows what the car\'s speaker system accepts. Send a photo of it if something does not play</string>
     <string name="settings_extspk_probe_button">Check</string>
     <string name="settings_extspk_stop">Stop all</string>
+    <string name="settings_extspk_sound_avas">Car AVAS (automatic)</string>
+    <string name="settings_extspk_avas_title">Car pedestrian sound (AVAS)</string>
+    <string name="settings_extspk_avas_desc">Your car\'s own low-speed warning system. Switch the outside speaker on, pick a sound number, then creep forward to hear it. Each tap shows what the car reports back</string>
+    <string name="settings_extspk_avas_switch_on">Speaker on</string>
+    <string name="settings_extspk_avas_read">Read</string>
+    <string name="settings_extspk_avas_sound">Sound %1$d</string>
+    <string name="settings_extspk_avas_switch_off">Speaker off</string>
 </resources>
