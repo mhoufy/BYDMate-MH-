@@ -50,28 +50,53 @@ object GitHubDiagnostics {
             appendLine("Topic: $topic")
             appendLine()
         }
+        val content = header + text
+        // A copy always stays on the car (Download/BYDMate-Transfer), reachable from the phone page.
+        val local = runCatching {
+            java.io.File(com.bydmate.app.transfer.PhoneTransfer.folder(context), "diag-$stamp-$safeTopic.txt")
+                .apply { writeText(content) }.name
+        }.getOrNull()
+        val code = runCatching { put(context, token, path, content) }.getOrElse { e ->
+            runCatching { java.io.File(pendingDir(context), "$stamp-$safeTopic.txt").writeText(content) }
+            return "Could not reach GitHub (${e.message}). Saved on the car${local?.let { " as $it" } ?: ""}; " +
+                "it will be sent with the next successful send."
+        }
+        val pending = if (code in 200..201) flushPending(context, token) else 0
+        return when (code) {
+            200, 201 -> "Sent to GitHub: $path" + if (pending > 0) " (+$pending saved earlier)" else ""
+            401 -> "GitHub refused the token (401). Check that it was pasted completely."
+            403, 404 -> "GitHub refused access ($code). The token needs Contents: read and write on ${repo(context)}."
+            else -> "GitHub answered $code."
+        }
+    }
+
+    private fun pendingDir(context: Context) = java.io.File(context.filesDir, "diag_pending").apply { mkdirs() }
+
+    private fun flushPending(context: Context, token: String): Int {
+        var sent = 0
+        pendingDir(context).listFiles()?.sortedBy { it.name }?.forEach { f ->
+            val ok = runCatching { put(context, token, "diagnostics/${f.name}", f.readText()) in 200..201 }.getOrDefault(false)
+            if (ok) { f.delete(); sent++ }
+        }
+        return sent
+    }
+
+    private fun put(context: Context, token: String, path: String, content: String): Int {
         val body = JSONObject()
-            .put("message", "Diagnostics: $topic ($stamp)")
+            .put("message", "Diagnostics: ${path.substringAfter('/')}")
             .put("branch", BRANCH)
-            .put("content", Base64.encodeToString((header + text).toByteArray(), Base64.NO_WRAP))
-        return runCatching {
-            val conn = URL("https://api.github.com/repos/${repo(context)}/contents/$path").openConnection() as HttpURLConnection
-            conn.requestMethod = "PUT"
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 20_000
-            conn.doOutput = true
-            conn.setRequestProperty("Authorization", "Bearer $token")
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.outputStream.use { it.write(body.toString().toByteArray()) }
-            val code = conn.responseCode
-            conn.disconnect()
-            when (code) {
-                200, 201 -> "Sent to GitHub: $path"
-                401 -> "GitHub refused the token (401). Check that it was pasted completely."
-                403, 404 -> "GitHub refused access ($code). The token needs Contents: read and write on ${repo(context)}."
-                else -> "GitHub answered $code."
-            }
-        }.getOrElse { "Could not reach GitHub: ${it.message}" }
+            .put("content", Base64.encodeToString(content.toByteArray(), Base64.NO_WRAP))
+        val conn = URL("https://api.github.com/repos/${repo(context)}/contents/$path").openConnection() as HttpURLConnection
+        conn.requestMethod = "PUT"
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 20_000
+        conn.doOutput = true
+        conn.setRequestProperty("Authorization", "Bearer $token")
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        val code = conn.responseCode
+        conn.disconnect()
+        return code
     }
 }
