@@ -1,0 +1,6 @@
+BYDMate 4.6.0.28 (530028)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-08_16-04-04
+Topic: external-speaker
+
+helper did not answer play (helper alive: false, helper version: null)
