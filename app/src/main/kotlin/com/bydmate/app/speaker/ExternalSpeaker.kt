@@ -209,8 +209,16 @@ class ExternalSpeaker @Inject constructor(
     }
 
     private suspend fun send(cmd: String, arg: String = ""): String {
-        val r = runCatching { helper.extSpeaker(cmd, arg) }.getOrNull()
-        val text = r?.second ?: "helper not available"
+        var r = runCatching { helper.extSpeaker(cmd, arg) }.getOrNull()
+        if (r == null) {
+            kotlinx.coroutines.delay(RETRY_MS)
+            r = runCatching { helper.extSpeaker(cmd, arg) }.getOrNull()
+        }
+        val text = r?.second ?: run {
+            val alive = runCatching { helper.isAlive() }.getOrNull()
+            val ver = runCatching { helper.daemonVersion() }.getOrNull()
+            "helper did not answer $cmd (helper alive: $alive, helper version: $ver)"
+        }
         Log.i(TAG, "$cmd($arg) -> ${r?.first} $text")
         return text
     }
@@ -253,6 +261,7 @@ class ExternalSpeaker @Inject constructor(
     }
 
     companion object {
+        private const val RETRY_MS = 1_000L
         private const val TAG = "ExternalSpeaker"
         const val PREFS = "external_speaker"
         const val KEY_ENABLED = "enabled"

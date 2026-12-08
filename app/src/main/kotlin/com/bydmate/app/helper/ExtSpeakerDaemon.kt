@@ -46,7 +46,10 @@ object ExtSpeakerDaemon {
     private const val CONSTANTS = "android.hardware.bydauto.BYDAutoConstants"
     /** Car settings BYDMate may write here: only these, never anything else. */
     private val AVAS_WRITABLE = listOf("AUDIO_AVAS_SOUND_SOURCE_SET_SET", "AUDIO_EXTERIOR_SPEAKER_SWITCH_SET")
-    private val AVAS_READABLE = listOf("AUDIO_AVAS_SOUND_SOURCE_STATE", "AUDIO_AVAS_SOURCE_TYPE")
+    private val AVAS_READABLE = listOf(
+        "AUDIO_AVAS_SOUND_SOURCE_STATE", "AUDIO_AVAS_SOURCE_TYPE",
+        "INSTRUMENT_B_M_PEDESTRIAN_DETECTION_SYSTEM", "TEST_AUDIO_AVAS_SET", "TEST_MCU_AVAS_CONFIGURATION_SET",
+    )
 
     /** (tx, dev, fid, value, write) -> (status, value) through the helper's autoservice link. */
     @Volatile private var io: ((Int, Int, Int, Int, Boolean) -> Pair<Int, Int>)? = null
@@ -162,6 +165,8 @@ object ExtSpeakerDaemon {
         val source = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "POWER"
         val high = parts.getOrNull(1) != "low"
         val log = mutableListOf<String>()
+        val hasEss = amp.javaClass.methods.any { it.name == "setESSEnabled" }
+        if (!hasEss) log += "this car's amplifier has no built-in outside sound player (no setESS*); only the speaker switch is tried"
         if (on) {
             log += runCatching { call1(amp, "setExteriorSpeakerSwitchEnable", true) }.getOrElse { "switch: ${it.cause ?: it}" }
             log += runCatching { call1(amp, "setESSEnabled", true) }.getOrElse { "ess: ${it.cause ?: it}" }
