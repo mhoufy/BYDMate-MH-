@@ -1,0 +1,6 @@
+BYDMate 4.6.0.30 (530030)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-08_16-32-01
+Topic: external-speaker
+
+playing chime_unlock.wav (400 ms, usage 12)
