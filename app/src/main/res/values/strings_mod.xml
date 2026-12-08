@@ -85,4 +85,17 @@
     <string name="settings_extspk_gain_desc">For chimes, hum, files and the megaphone. 0 dB is full volume. The car\'s own sounds keep their own volume</string>
     <string name="settings_extspk_out_outside">Play outside</string>
     <string name="settings_extspk_out_cabin">Play in the cabin (to check)</string>
+    <string name="settings_transfer_title">Передача с телефона</string>
+    <string name="settings_transfer_desc">Отправьте с телефона текст, ключ или файлы. Телефон должен быть в той же сети Wi-Fi, что и машина (или на её точке доступа): нажмите «Запустить» и отсканируйте код. Страница закрывается сама через 30 минут. Файлы сохраняются в Download/BYDMate-Transfer</string>
+    <string name="settings_transfer_start">Запустить</string>
+    <string name="settings_transfer_stop">Остановить</string>
+    <string name="settings_transfer_running">Откройте этот адрес на телефоне</string>
+    <string name="settings_transfer_no_network">Нет сети Wi-Fi. Подключите машину к Wi-Fi или включите её точку доступа</string>
+    <string name="settings_transfer_github_saved">Токен GitHub для диагностики сохранён</string>
+    <string name="settings_transfer_text_received">Текст с телефона</string>
+    <string name="settings_transfer_copy">Копировать</string>
+    <string name="settings_transfer_use_github">Это токен GitHub</string>
+    <string name="settings_transfer_files">Полученные файлы</string>
+    <string name="settings_transfer_open">Открыть</string>
+    <string name="settings_transfer_install">Установить</string>
 </resources>

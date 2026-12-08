@@ -713,6 +713,8 @@ internal fun DisplaySection() {
 
     ExternalSpeakerCard()
 
+    PhoneTransferCard()
+
     GitHubDiagnosticsCard()
 
     BlindSpotCard()

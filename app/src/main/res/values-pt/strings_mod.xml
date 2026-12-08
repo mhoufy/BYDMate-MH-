@@ -85,4 +85,17 @@
     <string name="settings_extspk_gain_desc">For chimes, hum, files and the megaphone. 0 dB is full volume. The car\'s own sounds keep their own volume</string>
     <string name="settings_extspk_out_outside">Play outside</string>
     <string name="settings_extspk_out_cabin">Play in the cabin (to check)</string>
+    <string name="settings_transfer_title">Phone transfer</string>
+    <string name="settings_transfer_desc">Send text, a token or files from your phone. Put the phone on the same Wi-Fi as the car (or on the car\'s hotspot), tap Start and scan the code. The page closes by itself after 30 minutes. Files go to Download/BYDMate-Transfer</string>
+    <string name="settings_transfer_start">Start</string>
+    <string name="settings_transfer_stop">Stop</string>
+    <string name="settings_transfer_running">Open this address on your phone</string>
+    <string name="settings_transfer_no_network">No Wi-Fi network. Connect the car to Wi-Fi or turn on its hotspot</string>
+    <string name="settings_transfer_github_saved">GitHub diagnostics token saved</string>
+    <string name="settings_transfer_text_received">Text from the phone</string>
+    <string name="settings_transfer_copy">Copy</string>
+    <string name="settings_transfer_use_github">Use as GitHub token</string>
+    <string name="settings_transfer_files">Received files</string>
+    <string name="settings_transfer_open">Open</string>
+    <string name="settings_transfer_install">Install</string>
 </resources>
