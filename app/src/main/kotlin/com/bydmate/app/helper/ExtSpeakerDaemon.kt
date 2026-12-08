@@ -233,7 +233,8 @@ object ExtSpeakerDaemon {
         // Car device classes (bodywork, audio, setting...) and their speaker/amplifier methods.
         for (n in listOf("bodywork.BYDAutoBodyworkDevice", "audio.BYDAutoAudioDevice", "setting.BYDAutoSettingDevice",
             "multimedia.BYDAutoMultimediaDevice", "light.BYDAutoLightDevice", "special.BYDAutoSpecialDevice")) {
-            val c = cls("android.hardware.bydauto.$n") ?: run { appendLine("$n: not found"); continue }
+            val c = cls("android.hardware.bydauto.$n")
+            if (c == null) { appendLine("$n: not found"); continue }
             val ms = c.methods.filter { m -> METHOD_WORDS.any { m.name.contains(it, true) } }
                 .map { it.name + "(" + it.parameterTypes.joinToString { p -> p.simpleName } + ")" }.distinct().sorted()
             appendLine("$n: ${ms.size} matching methods")
