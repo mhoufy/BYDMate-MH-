@@ -60,7 +60,7 @@ class ExternalSpeaker @Inject constructor(
 
     fun stop() {
         val s = scope ?: return
-        s.launch(Dispatchers.IO) { send("stop"); send("ess_off") }
+        s.launch(Dispatchers.IO) { LocalAudio.stopAll(); send("ess_off") }
         pedOn = false
     }
 
@@ -89,7 +89,7 @@ class ExternalSpeaker @Inject constructor(
             val hz = humHz(speed)
             if (kotlin.math.abs(hz - lastFreqSent) >= 8) {
                 lastFreqSent = hz
-                s.launch(Dispatchers.IO) { send("tone_freq", hz.toString()) }
+                LocalAudio.toneHz = hz.toDouble()
             }
         }
     }
@@ -99,7 +99,7 @@ class ExternalSpeaker @Inject constructor(
         if (pedSoundPref == SOUND_AVAS && !pedOn) return@withLock
         // Turn off whatever source was running before switching.
         if (pedOn) {
-            if (pedSound == SOUND_HUM) send("tone_off") else send("ess_off")
+            if (pedSound == SOUND_HUM) LocalAudio.toneOff() else send("ess_off")
             pedOn = false
         }
         if (!on) return@withLock
@@ -107,7 +107,7 @@ class ExternalSpeaker @Inject constructor(
         if (sound == SOUND_HUM) {
             applyOutput(forceOutside = true)
             lastFreqSent = humHz(speed ?: 0)
-            send("tone_on", lastFreqSent.toString())
+            LocalAudio.toneOn(lastFreqSent.toDouble())
         } else {
             send("ess_on", "$sound:high")
         }
@@ -132,19 +132,19 @@ class ExternalSpeaker @Inject constructor(
      * The pedestrian warning always goes outside.
      */
     private suspend fun applyOutput(forceOutside: Boolean = false) {
-        send("gain", gainDb.toString())
+        LocalAudio.setGainDb(gainDb)
         if (forceOutside || outsideOutput) {
-            send("usage", USAGE_OUTSIDE.toString())
+            LocalAudio.usage = USAGE_OUTSIDE
             ensureRoute()
         } else {
-            send("usage", USAGE_CABIN.toString())
+            LocalAudio.usage = USAGE_CABIN
         }
     }
 
     private suspend fun playChime(locked: Boolean) {
         val f = chimeFile(locked)
         applyOutput()
-        send("play", f.absolutePath)
+        LocalAudio.play(f.absolutePath)
     }
 
     // ---- actions from Settings ----
@@ -169,15 +169,15 @@ class ExternalSpeaker @Inject constructor(
 
     suspend fun testHum(): String {
         applyOutput()
-        val on = send("tone_on", "300")
+        val on = LocalAudio.toneOn(300.0)
         kotlinx.coroutines.delay(TEST_MS)
-        send("tone_off")
+        LocalAudio.toneOff()
         return on
     }
 
     suspend fun testChime(locked: Boolean): String {
         applyOutput()
-        return send("play", chimeFile(locked).absolutePath)
+        return LocalAudio.play(chimeFile(locked).absolutePath)
     }
 
     /** Copies the chosen audio next to the chimes (a place the helper can read) and plays it. */
@@ -187,13 +187,13 @@ class ExternalSpeaker @Inject constructor(
         val f = File(dir, "user_sound")
         open()?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return "Could not read the file."
         applyOutput()
-        return send("play", f.absolutePath)
+        return LocalAudio.play(f.absolutePath)
     }
 
     suspend fun megaphone(on: Boolean): String {
         if (on && !parked) return "Only in P."
         if (on) applyOutput()
-        return send(if (on) "mic_on" else "mic_off")
+        return if (on) LocalAudio.micOn() else LocalAudio.micOff()
     }
 
     /** Current AVAS settings as the car reports them. */
@@ -205,7 +205,7 @@ class ExternalSpeaker @Inject constructor(
     suspend fun stopAll(): String {
         pedOn = false
         send("ess_off")
-        return send("stop")
+        return LocalAudio.stopAll()
     }
 
     private suspend fun send(cmd: String, arg: String = ""): String {
