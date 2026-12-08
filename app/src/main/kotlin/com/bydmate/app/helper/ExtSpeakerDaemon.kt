@@ -42,7 +42,11 @@ object ExtSpeakerDaemon {
     private const val SETTING_DEVICE = "android.hardware.bydauto.setting.BYDAutoSettingDevice"
     private const val FEATURE_IDS = "android.hardware.bydauto.BYDAutoFeatureIds"
     private val ROUTE_WORDS = listOf("VoiceBroadcast", "OutsideCar", "OutsideVoice", "PASpeaker", "ExternalSpeaker", "ExteriorSpeaker")
-    private val FEATURE_WORDS = listOf("AVAS", "EXTERIOR_SPEAKER", "EXT_AMP", "PEDESTRIAN", "OUTSIDE_SPEAKER", "OUTSIDE_VOICE")
+    private val FEATURE_WORDS = listOf(
+        "AVAS", "EXTERIOR", "EXT_AMP", "PEDESTRIAN", "OUTSIDE", "OUTER", "AMP", "BODYWORK_SPEAKER",
+        "SPEAKER", "OUT_VOICE", "EXTERNAL", "MEGAPHONE", "BROADCAST", "HORN",
+    )
+    private val METHOD_WORDS = listOf("amp", "exterior", "outside", "outer", "speaker", "broadcast", "external", "avas", "horn")
     private const val CONSTANTS = "android.hardware.bydauto.BYDAutoConstants"
     /** Car settings BYDMate may write here: only these, never anything else. */
     private val AVAS_WRITABLE = listOf("AUDIO_AVAS_SOUND_SOURCE_SET_SET", "AUDIO_EXTERIOR_SPEAKER_SWITCH_SET")
@@ -222,7 +226,19 @@ object ExtSpeakerDaemon {
         cls(FEATURE_IDS)?.declaredFields
             ?.filter { f -> FEATURE_WORDS.any { f.name.contains(it) } }
             ?.mapNotNull { f -> runCatching { f.isAccessible = true; "${f.name}=0x%08X".format(f.getInt(null)) }.getOrNull() }
-            ?.take(40)?.let { if (it.isNotEmpty()) appendLine("feature ids:\n  " + it.joinToString("\n  ")) }
+            ?.take(120)?.let { if (it.isNotEmpty()) appendLine("feature ids:\n  " + it.joinToString("\n  ")) }
+        cls(CONSTANTS)?.declaredFields?.filter { it.name.startsWith("BYDAUTO_DEVICE_") }
+            ?.mapNotNull { f -> runCatching { f.isAccessible = true; "${f.name.removePrefix("BYDAUTO_DEVICE_")}=${f.getInt(null)}" }.getOrNull() }
+            ?.let { appendLine("all car devices: ${it.joinToString()}") }
+        // Car device classes (bodywork, audio, setting...) and their speaker/amplifier methods.
+        for (n in listOf("bodywork.BYDAutoBodyworkDevice", "audio.BYDAutoAudioDevice", "setting.BYDAutoSettingDevice",
+            "multimedia.BYDAutoMultimediaDevice", "light.BYDAutoLightDevice", "special.BYDAutoSpecialDevice")) {
+            val c = cls("android.hardware.bydauto.$n") ?: run { appendLine("$n: not found"); continue }
+            val ms = c.methods.filter { m -> METHOD_WORDS.any { m.name.contains(it, true) } }
+                .map { it.name + "(" + it.parameterTypes.joinToString { p -> p.simpleName } + ")" }.distinct().sorted()
+            appendLine("$n: ${ms.size} matching methods")
+            ms.take(60).forEach { appendLine("  $it") }
+        }
         append(avasRead())
         appendLine("playback usage: $usage")
     }

@@ -156,9 +156,18 @@ class ExternalSpeaker @Inject constructor(
         }
 
     suspend fun probe(): String {
-        val r = helper.extSpeaker("probe") ?: return "The BYDMate helper did not answer (ADB helper not running or outdated)."
-        return r.second
+        val r = helper.extSpeaker("probe")?.second ?: "The BYDMate helper did not answer (ADB helper not running or outdated)."
+        return r + "\n" + audioOutputs()
     }
+
+    /** Android's audio outputs as the app sees them: an outside speaker may show up as its own bus. */
+    private fun audioOutputs(): String = runCatching {
+        val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val devs = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+        "audio outputs (${devs.size}):\n" + devs.joinToString("\n") { d ->
+            "  id=${d.id} type=${d.type} name=${d.productName} address=${d.address}"
+        }
+    }.getOrElse { "audio outputs: ${it.message}" }
 
     suspend fun testCarSound(source: String): String {
         val on = send("ess_on", "$source:high")
