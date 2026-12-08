@@ -1,0 +1,10 @@
+BYDMate 4.6.0.27 (530027)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-08_14-08-50
+Topic: external-speaker
+
+on:
+helper not available
+
+off:
+helper not available
