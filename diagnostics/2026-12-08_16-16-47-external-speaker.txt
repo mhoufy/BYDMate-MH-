@@ -1,0 +1,16 @@
+BYDMate 4.6.0.29 (530029)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-08_16-16-47
+Topic: external-speaker
+
+on:
+this car's amplifier has no built-in outside sound player (no setESS*); only the speaker switch is tried
+setExteriorSpeakerSwitchEnable(true) = null
+setESSEnabled: not found
+setESSVolume: not found
+setESSAudioSource: not found
+
+off:
+this car's amplifier has no built-in outside sound player (no setESS*); only the speaker switch is tried
+setESSEnabled: not found
+setExteriorSpeakerSwitchEnable(false) = null
