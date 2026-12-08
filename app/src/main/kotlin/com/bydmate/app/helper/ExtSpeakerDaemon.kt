@@ -58,6 +58,10 @@ object ExtSpeakerDaemon {
     @Volatile private var toneThread: Thread? = null
     @Volatile private var toneHz = 300.0
     @Volatile private var micThread: Thread? = null
+    /** Linear gain for our own playback, from the dB slider (0 dB = full). */
+    @Volatile private var gain = 1f
+    @Volatile private var toneTrack: AudioTrack? = null
+    @Volatile private var micTrack: AudioTrack? = null
 
     fun handle(context: Context?, cmd: String, arg: String): Pair<Int, String> = try {
         when (cmd) {
@@ -69,6 +73,14 @@ object ExtSpeakerDaemon {
             "route_on" -> route(context, true)
             "route_off" -> route(context, false)
             "usage" -> { usage = arg.toIntOrNull() ?: usage; 0 to "usage=$usage" }
+            "gain" -> {
+                val db = arg.toFloatOrNull()?.coerceIn(-40f, 0f) ?: 0f
+                gain = Math.pow(10.0, db / 20.0).toFloat()
+                player?.runCatching { setVolume(gain, gain) }
+                toneTrack?.runCatching { setVolume(gain) }
+                micTrack?.runCatching { setVolume(gain) }
+                0 to "gain ${db}dB"
+            }
             "play" -> play(arg)
             "tone_on" -> { toneHz = arg.toDoubleOrNull() ?: toneHz; toneOn(); 0 to "tone on ${toneHz}Hz" }
             "tone_freq" -> { toneHz = arg.toDoubleOrNull() ?: toneHz; 0 to "tone ${toneHz}Hz" }
@@ -273,6 +285,7 @@ object ExtSpeakerDaemon {
         mp.setDataSource(f.absolutePath)
         mp.setOnCompletionListener { it.release(); if (player === it) player = null }
         mp.prepare()
+        mp.setVolume(gain, gain)
         mp.start()
         player = mp
         return 0 to "playing ${f.name} (${mp.duration} ms)"
@@ -295,6 +308,8 @@ object ExtSpeakerDaemon {
             val buf = ShortArray(RATE / 20)
             val min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
             val at = track(maxOf(min, buf.size * 4))
+            at.setVolume(gain)
+            toneTrack = at
             at.play()
             var phase1 = 0.0
             var phase2 = 0.0
@@ -343,6 +358,8 @@ object ExtSpeakerDaemon {
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
             val buf = ShortArray(minIn / 2)
+            out.setVolume(gain)
+            micTrack = out
             try {
                 rec.startRecording()
                 out.play()

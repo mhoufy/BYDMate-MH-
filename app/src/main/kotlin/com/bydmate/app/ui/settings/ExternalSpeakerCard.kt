@@ -53,6 +53,10 @@ internal fun ExternalSpeakerCard() {
         mutableStateOf(prefs.getString(ExternalSpeaker.KEY_PED_SOUND, ExternalSpeaker.SOUND_POWER) ?: ExternalSpeaker.SOUND_POWER)
     }
     var megaOn by remember { mutableStateOf(false) }
+    var outside by remember {
+        mutableStateOf(prefs.getString(ExternalSpeaker.KEY_OUTPUT, ExternalSpeaker.OUTPUT_OUTSIDE) != ExternalSpeaker.OUTPUT_CABIN)
+    }
+    var gainDb by remember { mutableStateOf(prefs.getInt(ExternalSpeaker.KEY_GAIN_DB, 0)) }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val noHelper = stringResource(R.string.settings_extspk_no_service)
@@ -171,6 +175,38 @@ internal fun ExternalSpeakerCard() {
                     )
                 }
                 SettingDivider()
+                SettingSliderRow(
+                    title = stringResource(R.string.settings_extspk_gain_title),
+                    description = stringResource(R.string.settings_extspk_gain_desc),
+                    value = gainDb.toFloat(),
+                    onValueChange = { gainDb = it.roundToInt() },
+                    valueRange = -30f..0f,
+                    valueLabel = "$gainDb dB",
+                    steps = 30 - 1,
+                    onValueChangeFinished = { prefs.edit().putInt(ExternalSpeaker.KEY_GAIN_DB, gainDb).apply() },
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                ) {
+                    listOf(
+                        true to stringResource(R.string.settings_extspk_out_outside),
+                        false to stringResource(R.string.settings_extspk_out_cabin),
+                    ).forEach { (isOutside, label) ->
+                        FilterChip(
+                            selected = outside == isOutside,
+                            onClick = {
+                                outside = isOutside
+                                prefs.edit().putString(
+                                    ExternalSpeaker.KEY_OUTPUT,
+                                    if (isOutside) ExternalSpeaker.OUTPUT_OUTSIDE else ExternalSpeaker.OUTPUT_CABIN,
+                                ).apply()
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                SettingDivider()
                 SettingActionRow(
                     title = stringResource(R.string.settings_extspk_test_title),
                     description = stringResource(R.string.settings_extspk_test_desc),
@@ -214,15 +250,11 @@ internal fun ExternalSpeakerCard() {
         }
     }
     result?.let { text ->
-        AlertDialog(
-            onDismissRequest = { result = null },
-            confirmButton = { TextButton(onClick = { result = null }) { Text("OK") } },
-            title = { Text(stringResource(R.string.settings_extspk_title)) },
-            text = {
-                Box(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(text, style = MaterialTheme.typography.bodySmall)
-                }
-            },
+        DiagnosticDialog(
+            title = stringResource(R.string.settings_extspk_title),
+            topic = "external-speaker",
+            text = text,
+            onDismiss = { result = null },
         )
     }
 }

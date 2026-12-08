@@ -105,7 +105,7 @@ class ExternalSpeaker @Inject constructor(
         if (!on) return@withLock
         val sound = pedSoundPref
         if (sound == SOUND_HUM) {
-            ensureRoute()
+            applyOutput(forceOutside = true)
             lastFreqSent = humHz(speed ?: 0)
             send("tone_on", lastFreqSent.toString())
         } else {
@@ -123,9 +123,27 @@ class ExternalSpeaker @Inject constructor(
         routed = true
     }
 
+    val outsideOutput get() = prefs.getString(KEY_OUTPUT, OUTPUT_OUTSIDE) != OUTPUT_CABIN
+    val gainDb get() = prefs.getInt(KEY_GAIN_DB, 0)
+
+    /**
+     * Where our own sounds go before each play: outside (navigation usage through the outside
+     * route) or the cabin speakers (plain media usage) to check a sound first; plus the dB gain.
+     * The pedestrian warning always goes outside.
+     */
+    private suspend fun applyOutput(forceOutside: Boolean = false) {
+        send("gain", gainDb.toString())
+        if (forceOutside || outsideOutput) {
+            send("usage", USAGE_OUTSIDE.toString())
+            ensureRoute()
+        } else {
+            send("usage", USAGE_CABIN.toString())
+        }
+    }
+
     private suspend fun playChime(locked: Boolean) {
         val f = chimeFile(locked)
-        ensureRoute()
+        applyOutput()
         send("play", f.absolutePath)
     }
 
@@ -150,7 +168,7 @@ class ExternalSpeaker @Inject constructor(
     }
 
     suspend fun testHum(): String {
-        ensureRoute()
+        applyOutput()
         val on = send("tone_on", "300")
         kotlinx.coroutines.delay(TEST_MS)
         send("tone_off")
@@ -158,7 +176,7 @@ class ExternalSpeaker @Inject constructor(
     }
 
     suspend fun testChime(locked: Boolean): String {
-        ensureRoute()
+        applyOutput()
         return send("play", chimeFile(locked).absolutePath)
     }
 
@@ -168,13 +186,13 @@ class ExternalSpeaker @Inject constructor(
         val dir = soundDir()
         val f = File(dir, "user_sound")
         open()?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return "Could not read the file."
-        ensureRoute()
+        applyOutput()
         return send("play", f.absolutePath)
     }
 
     suspend fun megaphone(on: Boolean): String {
         if (on && !parked) return "Only in P."
-        if (on) ensureRoute()
+        if (on) applyOutput()
         return send(if (on) "mic_on" else "mic_off")
     }
 
@@ -247,6 +265,12 @@ class ExternalSpeaker @Inject constructor(
         const val SOUND_SCI_FI = "SCI_FI"
         const val SOUND_HUM = "HUM"
         const val SOUND_AVAS = "AVAS"
+        const val KEY_OUTPUT = "output"
+        const val OUTPUT_OUTSIDE = "outside"
+        const val OUTPUT_CABIN = "cabin"
+        const val KEY_GAIN_DB = "gain_db"
+        private const val USAGE_OUTSIDE = 12 // AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE
+        private const val USAGE_CABIN = 1 // AudioAttributes.USAGE_MEDIA
         const val AVAS_SOURCE = "AUDIO_AVAS_SOUND_SOURCE_SET_SET"
         const val AVAS_SWITCH = "AUDIO_EXTERIOR_SPEAKER_SWITCH_SET"
         private const val GEAR_P = 1

@@ -74,4 +74,15 @@
     <string name="settings_extspk_avas_read">Read</string>
     <string name="settings_extspk_avas_sound">Sound %1$d</string>
     <string name="settings_extspk_avas_switch_off">Speaker off</string>
+    <string name="settings_diag_send">Send to GitHub</string>
+    <string name="settings_diag_title">GitHub diagnostics</string>
+    <string name="settings_diag_desc">Check results can be sent straight to your GitHub repository (diagnostics branch). Paste a fine-grained access token limited to that repository with Contents: read and write</string>
+    <string name="settings_diag_token">GitHub token</string>
+    <string name="settings_diag_repo">Repository (owner/name)</string>
+    <string name="settings_diag_save">Save</string>
+    <string name="settings_diag_saved">Saved</string>
+    <string name="settings_extspk_gain_title">Volume of BYDMate sounds</string>
+    <string name="settings_extspk_gain_desc">For chimes, hum, files and the megaphone. 0 dB is full volume. The car\'s own sounds keep their own volume</string>
+    <string name="settings_extspk_out_outside">Play outside</string>
+    <string name="settings_extspk_out_cabin">Play in the cabin (to check)</string>
 </resources>

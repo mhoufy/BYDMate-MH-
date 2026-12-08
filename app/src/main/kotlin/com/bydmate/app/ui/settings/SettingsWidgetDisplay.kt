@@ -713,6 +713,8 @@ internal fun DisplaySection() {
 
     ExternalSpeakerCard()
 
+    GitHubDiagnosticsCard()
+
     BlindSpotCard()
 
     // Instrument music card: mirrors Yandex music, which the stock controller leaves blank.

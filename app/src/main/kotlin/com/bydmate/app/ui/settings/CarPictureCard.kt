@@ -137,19 +137,11 @@ internal fun GoogleMapsHudCheckCard() {
         }
     }
     text?.let { status ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { text = null },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { text = null }) {
-                    Text("OK")
-                }
-            },
-            title = { Text(stringResource(R.string.settings_gmaps_check_title)) },
-            text = {
-                Box(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(status, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                }
-            },
+        DiagnosticDialog(
+            title = stringResource(R.string.settings_gmaps_check_title),
+            topic = "google-maps-hud",
+            text = status,
+            onDismiss = { text = null },
         )
     }
 }
