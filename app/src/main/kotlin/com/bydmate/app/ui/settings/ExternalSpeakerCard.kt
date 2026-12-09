@@ -57,6 +57,10 @@ internal fun ExternalSpeakerCard() {
         mutableStateOf(prefs.getString(ExternalSpeaker.KEY_OUTPUT, ExternalSpeaker.OUTPUT_OUTSIDE) != ExternalSpeaker.OUTPUT_CABIN)
     }
     var gainDb by remember { mutableStateOf(prefs.getInt(ExternalSpeaker.KEY_GAIN_DB, 0)) }
+    var pedGainDb by remember { mutableStateOf(prefs.getInt(ExternalSpeaker.KEY_PED_GAIN_DB, ExternalSpeaker.DEFAULT_PED_GAIN_DB)) }
+    var pedOutside by remember {
+        mutableStateOf(prefs.getString(ExternalSpeaker.KEY_PED_OUTPUT, ExternalSpeaker.OUTPUT_OUTSIDE) != ExternalSpeaker.OUTPUT_CABIN)
+    }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val noHelper = stringResource(R.string.settings_extspk_no_service)
@@ -233,6 +237,37 @@ internal fun ExternalSpeakerCard() {
                     }
                     if (pedSound == ExternalSpeaker.SOUND_FILE) {
                         CustomSoundRow(ExternalSpeaker.KIND_WARNING, R.string.settings_extspk_custom_warning)
+                    }
+                    SettingSliderRow(
+                        title = stringResource(R.string.settings_extspk_ped_gain_title),
+                        description = stringResource(R.string.settings_extspk_ped_gain_desc),
+                        value = pedGainDb.toFloat(),
+                        onValueChange = { pedGainDb = it.roundToInt() },
+                        valueRange = -30f..0f,
+                        valueLabel = "$pedGainDb dB",
+                        steps = 30 - 1,
+                        onValueChangeFinished = { prefs.edit().putInt(ExternalSpeaker.KEY_PED_GAIN_DB, pedGainDb).apply() },
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    ) {
+                        listOf(
+                            true to stringResource(R.string.settings_extspk_out_outside),
+                            false to stringResource(R.string.settings_extspk_out_cabin),
+                        ).forEach { (isOutside, label) ->
+                            FilterChip(
+                                selected = pedOutside == isOutside,
+                                onClick = {
+                                    pedOutside = isOutside
+                                    prefs.edit().putString(
+                                        ExternalSpeaker.KEY_PED_OUTPUT,
+                                        if (isOutside) ExternalSpeaker.OUTPUT_OUTSIDE else ExternalSpeaker.OUTPUT_CABIN,
+                                    ).apply()
+                                },
+                                label = { Text(label) },
+                            )
+                        }
                     }
                 }
                 SettingDivider()

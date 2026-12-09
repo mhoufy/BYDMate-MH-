@@ -132,4 +132,6 @@
     <string name="settings_rhythm_release">Give the lights back to the car</string>
     <string name="settings_rhythm_release_desc">Stops BYDMate\'s rhythm now, so the car\'s own music rhythm works again. BYDMate also steps aside by itself while a BYD music app plays</string>
     <string name="settings_rhythm_release_button">Give back</string>
+    <string name="settings_extspk_ped_gain_title">Warning volume</string>
+    <string name="settings_extspk_ped_gain_desc">Silent while the car stands still; from walking pace it grows louder with speed up to this volume</string>
 </resources>

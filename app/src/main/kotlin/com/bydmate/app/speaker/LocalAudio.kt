@@ -30,6 +30,19 @@ object LocalAudio {
     @Volatile var boostDb = 45
     private val enhancers = mutableListOf<LoudnessEnhancer>()
     @Volatile var lastDurationMs = 0
+
+    /** 0..1 on top of the volume: the D warning grows with speed. */
+    @Volatile var level = 1f
+        private set
+
+    private fun vol(): Float = (if (outside) 1f else gain) * level
+
+    fun setLevel(l: Float) {
+        level = l.coerceIn(0f, 1f)
+        val v = vol()
+        player?.runCatching { setVolume(v, v) }
+        toneTrack?.runCatching { setVolume(v) }
+    }
     @Volatile private var gain = 1f
     @Volatile private var player: MediaPlayer? = null
     @Volatile private var toneThread: Thread? = null
@@ -92,8 +105,8 @@ object LocalAudio {
     fun setGainDb(db: Int): String {
         val d = db.coerceIn(-40, 0)
         gain = Math.pow(10.0, d / 20.0).toFloat()
-        player?.runCatching { setVolume(gain, gain) }
-        toneTrack?.runCatching { setVolume(gain) }
+        player?.runCatching { setVolume(vol(), vol()) }
+        toneTrack?.runCatching { setVolume(vol()) }
         micTrack?.runCatching { setVolume(gain) }
         return "gain ${d}dB"
     }
@@ -115,7 +128,7 @@ object LocalAudio {
             mp.isLooping = loop
             if (!loop) mp.setOnCompletionListener { it.release(); if (player === it) player = null }
             mp.prepare()
-            mp.setVolume(if (outside) 1f else gain, if (outside) 1f else gain)
+            mp.setVolume(vol(), vol())
             boost(mp.audioSessionId)
             mp.start()
             player = mp
@@ -147,7 +160,7 @@ object LocalAudio {
             val at = runCatching { track(RATE, maxOf(min, buf.size * 4)) }.getOrElse {
                 Log.w(TAG, "tone failed", it); toneThread = null; return@Thread
             }
-            at.setVolume(if (outside) 1f else gain)
+            at.setVolume(vol())
             boost(at.audioSessionId)
             toneTrack = at
             var p1 = 0.0
@@ -159,10 +172,11 @@ object LocalAudio {
                     val f = toneHz
                     for (i in buf.indices) {
                         p1 += 2 * PI * f / RATE
-                        p2 += 2 * PI * f * 1.5 / RATE
-                        lfo += 2 * PI * 3.0 / RATE
-                        val amp = 0.75 + 0.25 * sin(lfo)
-                        buf[i] = (((0.6 * sin(p1) + 0.3 * sin(p2)) * amp) * 12000).toInt().toShort()
+                        p2 += 2 * PI * f * 1.004 / RATE
+                        lfo += 2 * PI * 0.6 / RATE
+                        val amp = 0.8 + 0.2 * sin(lfo)
+                        val tone = 0.5 * sin(p1) + 0.12 * sin(2 * p1) + 0.05 * sin(3 * p1) + 0.3 * sin(p2)
+                        buf[i] = (tone * amp * 9000).toInt().toShort()
                     }
                     if (p1 > 2 * PI * 1000) p1 %= 2 * PI
                     if (p2 > 2 * PI * 1000) p2 %= 2 * PI

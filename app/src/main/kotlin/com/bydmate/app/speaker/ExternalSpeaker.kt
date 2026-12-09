@@ -91,7 +91,9 @@ class ExternalSpeaker @Inject constructor(
         }
         // Forward creep in D only: the car already sounds its own reverse warning.
         val speed = data.speed
-        val want = pedEnabled && data.gear == GEAR_D && speed != null && speed < pedKmh
+        // Silent while standing still; starts once the car moves and grows louder with speed.
+        val want = pedEnabled && data.gear == GEAR_D && speed != null && speed in 1 until pedKmh
+        if (want && speed != null) LocalAudio.setLevel(levelFor(speed))
         if (want != pedOn || (want && pedSound != effectivePedSound)) {
             s.launch(Dispatchers.IO) { pedestrian(want, speed) }
         } else if (want && pedSound == SOUND_HUM && speed != null) {
@@ -119,20 +121,21 @@ class ExternalSpeaker @Inject constructor(
         }
         if (!on) return@withLock
         val sound = pedSoundPref
+        LocalAudio.setLevel(levelFor(speed ?: 1))
         if (sound == SOUND_FILE && hasCustom(KIND_WARNING)) {
-            applyOutput(forceOutside = true)
+            applyWarningOutput()
             LocalAudio.play(customFile(KIND_WARNING).absolutePath, loop = true)
             pedOn = true
             pedSound = sound
-            holdRouteWhile { pedOn && pedSound == SOUND_FILE }
+            if (pedOutside) holdRouteWhile { pedOn && pedSound == SOUND_FILE }
         } else if (sound == SOUND_HUM || sound == SOUND_FILE) {
             // "My sound" without a file chosen yet falls back to the hum.
-            applyOutput(forceOutside = true)
+            applyWarningOutput()
             lastFreqSent = humHz(speed ?: 0)
             LocalAudio.toneOn(lastFreqSent.toDouble())
             pedOn = true
             pedSound = SOUND_HUM
-            holdRouteWhile { pedOn && pedSound == SOUND_HUM }
+            if (pedOutside) holdRouteWhile { pedOn && pedSound == SOUND_HUM }
         } else {
             send("ess_on", "$sound:high")
             pedSound = sound
@@ -140,7 +143,28 @@ class ExternalSpeaker @Inject constructor(
         }
     }
 
-    private fun humHz(speed: Int) = 220 + speed.coerceIn(0, 40) * 8
+    private fun humHz(speed: Int) = 200 + speed.coerceIn(0, 40) * 6
+
+    /** 35% at walking pace up to 100% at the warning's top speed. */
+    private fun levelFor(speed: Int): Float =
+        0.35f + 0.65f * ((speed - 1).toFloat() / (pedKmh - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+
+    val pedGainDb: Int get() = prefs.getInt(KEY_PED_GAIN_DB, DEFAULT_PED_GAIN_DB)
+    val pedOutside: Boolean get() = prefs.getString(KEY_PED_OUTPUT, OUTPUT_OUTSIDE) != OUTPUT_CABIN
+
+    /** The D warning's own output and volume (cabin lets the driver hear it while choosing). */
+    private suspend fun applyWarningOutput(): String {
+        LocalAudio.setGainDb(pedGainDb)
+        LocalAudio.outside = pedOutside
+        LocalAudio.boostDb = minOf(BOOST_BASE_DB + pedGainDb, WARNING_BOOST_CAP_DB).coerceAtLeast(0)
+        if (!pedOutside) {
+            LocalAudio.usage = USAGE_CABIN
+            return "cabin"
+        }
+        val r = routeOn(ROUTE_FIRST_HOLD_MS)
+        kotlinx.coroutines.delay(ROUTE_SETTLE_MS)
+        return r
+    }
 
     private var heartbeat: kotlinx.coroutines.Job? = null
     private val ownScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
@@ -174,6 +198,7 @@ class ExternalSpeaker @Inject constructor(
      * The pedestrian warning always goes outside.
      */
     private suspend fun applyOutput(forceOutside: Boolean = false, boostCapDb: Int = Int.MAX_VALUE): String {
+        LocalAudio.setLevel(1f)
         LocalAudio.setGainDb(gainDb)
         val out = forceOutside || outsideOutput
         LocalAudio.outside = out
@@ -230,8 +255,16 @@ class ExternalSpeaker @Inject constructor(
 
     /** Plays the chosen D warning (your file or the hum) for a few seconds. */
     suspend fun testWarning(): String {
-        if (pedSoundPref != SOUND_FILE || !hasCustom(KIND_WARNING)) return testHum()
-        val route = applyOutput()
+        val route = applyWarningOutput()
+        LocalAudio.setLevel(1f)
+        if (pedSoundPref != SOUND_FILE || !hasCustom(KIND_WARNING)) {
+            if (LocalAudio.outside) routeOn(TEST_MS + ROUTE_TAIL_MS)
+            val on = LocalAudio.toneOn(humHz(pedKmh / 2).toDouble())
+            kotlinx.coroutines.delay(TEST_MS)
+            LocalAudio.toneOff()
+            if (LocalAudio.outside) routeOffSoon()
+            return "$on\nroute: $route"
+        }
         if (LocalAudio.outside) routeOn(TEST_MS + ROUTE_TAIL_MS)
         val r = LocalAudio.play(customFile(KIND_WARNING).absolutePath, loop = true)
         kotlinx.coroutines.delay(TEST_MS)
@@ -431,6 +464,10 @@ class ExternalSpeaker @Inject constructor(
         /** The outside route is too quiet unboosted; the dB slider takes this down to +15. */
         private const val BOOST_BASE_DB = 45
         private const val MEGAPHONE_BOOST_CAP_DB = 12
+        private const val WARNING_BOOST_CAP_DB = 30
+        const val KEY_PED_GAIN_DB = "ped_gain_db"
+        const val KEY_PED_OUTPUT = "ped_output"
+        const val DEFAULT_PED_GAIN_DB = -12
         private const val TAG = "ExternalSpeaker"
         const val PREFS = "external_speaker"
         const val KEY_ENABLED = "enabled"
