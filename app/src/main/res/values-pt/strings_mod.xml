@@ -98,4 +98,6 @@
     <string name="settings_transfer_files">Received files</string>
     <string name="settings_transfer_open">Open</string>
     <string name="settings_transfer_install">Install</string>
+    <string name="settings_blindspot_only_with_map_title">Cluster only when a map is shown there</string>
+    <string name="settings_blindspot_only_with_map_desc">Without a map on the cluster, the cameras appear on the main screen so the car\'s lane view stays visible. The cluster can show either the car\'s own picture or BYDMate, not both</string>
 </resources>

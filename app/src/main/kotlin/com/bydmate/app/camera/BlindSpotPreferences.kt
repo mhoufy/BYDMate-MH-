@@ -48,6 +48,13 @@ class BlindSpotPreferences @Inject constructor(
     /** Opt-in (#240): both cameras on the cluster panel, the main screen stays free. */
     val bothOnCluster: Boolean get() = prefs.getBoolean(KEY_BOTH_ON_CLUSTER, true)
 
+    /**
+     * Personal build: use the cluster only while a map is projected there. The car shows either
+     * its own centre view (lanes) or the Android layer, never both, so without a map a camera on
+     * the cluster blanks the lane view; the cameras then go to the main screen instead.
+     */
+    val clusterOnlyWithMap: Boolean get() = prefs.getBoolean(KEY_CLUSTER_ONLY_WITH_MAP, true)
+
     /** Opt-in (#207): portrait main-screen windows with the picture turned 90°, like a mirror. */
     val pipRotate90: Boolean get() = prefs.getBoolean(KEY_PIP_ROTATE_90, false)
 
@@ -100,6 +107,7 @@ class BlindSpotPreferences @Inject constructor(
         const val KEY_BSD_GLOW = "bsd_glow"
         const val KEY_BOTH_ON_MAIN = "both_on_main"
         const val KEY_BOTH_ON_CLUSTER = "both_on_cluster"
+        const val KEY_CLUSTER_ONLY_WITH_MAP = "blindspot_cluster_only_with_map"
         const val KEY_PIP_ROTATE_90 = "pip_rotate_90"
         const val KEY_MAX_SHOW_SEC = "max_show_sec"
         const val KEY_PIP_SQUARE = "pip_square"

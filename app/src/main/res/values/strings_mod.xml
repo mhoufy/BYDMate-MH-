@@ -98,4 +98,6 @@
     <string name="settings_transfer_files">Полученные файлы</string>
     <string name="settings_transfer_open">Открыть</string>
     <string name="settings_transfer_install">Установить</string>
+    <string name="settings_blindspot_only_with_map_title">Приборка только при карте</string>
+    <string name="settings_blindspot_only_with_map_desc">Если на приборке нет карты, камеры показываются на главном экране, и вид полос машины остаётся. Приборка показывает либо свою картинку, либо BYDMate, но не обе сразу</string>
 </resources>

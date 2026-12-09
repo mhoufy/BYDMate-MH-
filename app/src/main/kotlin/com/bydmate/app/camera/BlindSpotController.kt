@@ -394,7 +394,7 @@ class BlindSpotController @Inject constructor(
         // attach time. Comparing against the preference the attached windows were built from
         // keeps this off the display manager on every tick.
         val screenPrefsChanged =
-            mirrorByChoice != prefs.bothOnMain || clusterByChoice != prefs.bothOnCluster
+            mirrorByChoice != wantBothOnMain() || clusterByChoice != wantBothOnCluster()
         if ((clusterWindow != null || pipWindow != null) && screenPrefsChanged) {
             awaitTeardown("blind-spot screen preference changed")
             return
@@ -644,6 +644,14 @@ class BlindSpotController @Inject constructor(
         }
     }
 
+    /** Personal build: no map on the cluster -> keep the car's lane view, cameras on the main screen. */
+    private fun noMapKeepsLaneView(): Boolean =
+        prefs.clusterOnlyWithMap && !ClusterProjectionManager.isProjectionActive()
+
+    private fun wantBothOnMain(): Boolean = prefs.bothOnMain || noMapKeepsLaneView()
+
+    private fun wantBothOnCluster(): Boolean = prefs.bothOnCluster && !noMapKeepsLaneView()
+
     private suspend fun attachWindows() {
         BlindSpotOverlayAccess.ensureViaHelper(context, helper)
         // Read BEFORE the addView below: an overlay added between this read and our attach shows
@@ -655,8 +663,8 @@ class BlindSpotController @Inject constructor(
         // mirrored window there, and setClusterContainerMode is never called — powering a
         // compositor that does not exist, or that the driver opted out of, would black the cluster
         // out. The "both on the cluster" opt-in (#240) moves the right camera there as well.
-        mirrorByChoice = prefs.bothOnMain
-        clusterByChoice = prefs.bothOnCluster
+        mirrorByChoice = wantBothOnMain()
+        clusterByChoice = wantBothOnCluster()
         val panel = clusterDisplay()
         routingReason = blindSpotRoutingReason(mirrorByChoice, clusterByChoice, panel != null)
         fun screenOf(side: BlindSpotSide) =
