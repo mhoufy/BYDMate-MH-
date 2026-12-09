@@ -1211,7 +1211,7 @@ private fun BlindSpotCard() {
         if (hasClusterDisplay) {
             SettingDivider()
             var onlyWithMap by remember {
-                mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_CLUSTER_ONLY_WITH_MAP, true))
+                mutableStateOf(prefs.getBoolean(BlindSpotPreferences.KEY_CLUSTER_ONLY_WITH_MAP, false))
             }
             SettingToggleRow(
                 title = stringResource(R.string.settings_blindspot_only_with_map_title),

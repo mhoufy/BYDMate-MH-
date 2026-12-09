@@ -44,7 +44,7 @@ object ExtSpeakerDaemon {
     private val ROUTE_WORDS = listOf("VoiceBroadcast", "OutsideCar", "OutsideVoice", "PASpeaker", "ExternalSpeaker", "ExteriorSpeaker")
     private val FEATURE_WORDS = listOf(
         "AVAS", "EXTERIOR", "EXT_AMP", "PEDESTRIAN", "OUTSIDE", "OUTER", "AMP", "BODYWORK_SPEAKER",
-        "SPEAKER", "OUT_VOICE", "EXTERNAL", "MEGAPHONE", "BROADCAST", "HORN",
+        "SPEAKER", "OUT_VOICE", "EXTERNAL", "MEGAPHONE", "BROADCAST", "HORN", "LOCK_CAR_SOUND", "UE_BROADCAST",
     )
     private val METHOD_WORDS = listOf("amp", "exterior", "outside", "outer", "speaker", "broadcast", "external", "avas", "horn")
     private const val CONSTANTS = "android.hardware.bydauto.BYDAutoConstants"
@@ -75,6 +75,7 @@ object ExtSpeakerDaemon {
             "probe" -> 0 to probe(context)
             "avas_read" -> 0 to avasRead()
             "avas_set" -> avasSet(arg)
+            "ext_route" -> extRoute(arg)
             "ess_on" -> ess(true, arg)
             "ess_off" -> ess(false, "")
             "route_on" -> route(context, true)
@@ -94,7 +95,7 @@ object ExtSpeakerDaemon {
             "tone_off" -> { toneOff(); 0 to "tone off" }
             "mic_on" -> micOn()
             "mic_off" -> { micOff(); 0 to "mic off" }
-            "stop" -> { stopAll(); 0 to "stopped" }
+            "stop" -> { stopAll(); 0 to "stopped; " + routeOff("stop") }
             else -> -2 to "unknown verb $cmd"
         }
     } catch (t: Throwable) {
@@ -240,6 +241,7 @@ object ExtSpeakerDaemon {
             appendLine("$n: ${ms.size} matching methods")
             ms.take(60).forEach { appendLine("  $it") }
         }
+        ROUTE_NAMES.keys.forEach { r -> appendLine("outside route $r: ${routeId(r)?.second ?: "not on this car"}") }
         append(avasRead())
         appendLine("playback usage: $usage")
     }
@@ -273,6 +275,80 @@ object ExtSpeakerDaemon {
     }
 
     /** arg "FIELD:value[:DEVICE]" — only the AVAS/exterior-speaker settings are accepted. */
+    // ---- the outside route (personal build) ----
+    // Documented by the BYD Assistant NG project (GPL-3.0, docs/byd-internals/exterior-speaker.md):
+    // while the navigation route is on, the car's navigation stream is heard outside only; the media
+    // route sends the whole music output outside. Values 0/1 only, on the audio device.
+    // This helper owns the switch: every switch-on carries a hold time, and it switches the route
+    // off by itself when the hold runs out (at most ROUTE_MAX_MS), so it never stays on by accident.
+
+    private const val ROUTE_MAX_MS = 60_000L
+    private const val NAVI_ROUTE_RAW_ID = 0xAA000282.toInt()
+    private val ROUTE_NAMES = mapOf(
+        "navi" to "ADAS_UE_BROADCAST_POSITION_SET",
+        "media" to "AUDIO_LOCK_CAR_SOUND_EFFECT_PLAYBACK_STATUS_SET",
+    )
+    private const val AUDIO_DEVICE = 1002
+    private const val AC_DEVICE_FALLBACK = 1000
+    @Volatile private var routeOn: String? = null
+    @Volatile private var routeOffAt = 0L
+    @Volatile private var routeWatch: Thread? = null
+
+    private fun routeId(route: String): Pair<Int, String>? {
+        val name = ROUTE_NAMES[route] ?: return null
+        fid(name)?.let { return it to "$name=0x%08X".format(it) }
+        return if (route == "navi") NAVI_ROUTE_RAW_ID to "$name not named on this car; raw id 0x%08X".format(NAVI_ROUTE_RAW_ID) else null
+    }
+
+    private fun writeRoute(route: String, value: Int): String {
+        val link = io ?: return "helper link not ready"
+        val (id, label) = routeId(route) ?: return "$route route: not on this car"
+        val devs = if (route == "media") listOf(AUDIO_DEVICE, AC_DEVICE_FALLBACK) else listOf(AUDIO_DEVICE)
+        val out = StringBuilder(label)
+        for (d in devs) {
+            val (st, v) = runCatching { link(6, d, id, value, true) }.getOrDefault(-1 to 0)
+            out.append("; dev $d write $value -> status $st ($v)")
+            if (st == 0) break
+        }
+        Log.i(TAG, "route $route=$value: $out")
+        return out.toString()
+    }
+
+    /** arg "navi:on:holdMs" | "media:on:holdMs" | "off" */
+    private fun extRoute(arg: String): Pair<Int, String> {
+        val p = arg.split(":")
+        if (p.firstOrNull() == "off") return 0 to routeOff("asked")
+        val route = p.getOrNull(0).orEmpty()
+        if (route !in ROUTE_NAMES) return -1 to "unknown route $route"
+        val hold = (p.getOrNull(2)?.toLongOrNull() ?: 5_000L).coerceIn(500L, ROUTE_MAX_MS)
+        val prev = routeOn
+        if (prev != null && prev != route) routeOff("switching")
+        val text = if (routeOn == route) "held" else writeRoute(route, 1)
+        routeOn = route
+        routeOffAt = System.currentTimeMillis() + hold
+        ensureWatch()
+        return 0 to text
+    }
+
+    @Synchronized
+    private fun routeOff(why: String): String {
+        val r = routeOn ?: return "route already off"
+        routeOn = null
+        val text = writeRoute(r, 0)
+        Log.i(TAG, "route off ($why): $text")
+        return text
+    }
+
+    private fun ensureWatch() {
+        if (routeWatch?.isAlive == true) return
+        routeWatch = Thread({
+            while (true) {
+                try { Thread.sleep(250) } catch (_: InterruptedException) { break }
+                if (routeOn != null && System.currentTimeMillis() > routeOffAt) routeOff("hold ran out")
+            }
+        }, "ExtRouteWatch").apply { isDaemon = true; start() }
+    }
+
     private fun avasSet(arg: String): Pair<Int, String> {
         val link = io ?: return -1 to "helper link not ready"
         val parts = arg.split(":")

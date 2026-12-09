@@ -40,7 +40,6 @@ class ExternalSpeaker @Inject constructor(
     @Volatile private var pedOn = false
     @Volatile private var pedSound = ""
     @Volatile private var lastFreqSent = 0
-    @Volatile private var routed = false
     @Volatile var lastData: DiParsData? = null
         private set
 
@@ -99,7 +98,13 @@ class ExternalSpeaker @Inject constructor(
         if (pedSoundPref == SOUND_AVAS && !pedOn) return@withLock
         // Turn off whatever source was running before switching.
         if (pedOn) {
-            if (pedSound == SOUND_HUM) LocalAudio.toneOff() else send("ess_off")
+            if (pedSound == SOUND_HUM) {
+                LocalAudio.toneOff()
+                pedOn = false
+                routeOffSoon()
+            } else {
+                send("ess_off")
+            }
             pedOn = false
         }
         if (!on) return@withLock
@@ -108,6 +113,9 @@ class ExternalSpeaker @Inject constructor(
             applyOutput(forceOutside = true)
             lastFreqSent = humHz(speed ?: 0)
             LocalAudio.toneOn(lastFreqSent.toDouble())
+            pedOn = true
+            pedSound = sound
+            holdRouteWhile { pedOn && pedSound == SOUND_HUM }
         } else {
             send("ess_on", "$sound:high")
         }
@@ -117,10 +125,27 @@ class ExternalSpeaker @Inject constructor(
 
     private fun humHz(speed: Int) = 220 + speed.coerceIn(0, 40) * 8
 
-    private suspend fun ensureRoute() {
-        if (routed) return
-        send("route_on")
-        routed = true
+    private var heartbeat: kotlinx.coroutines.Job? = null
+    private val ownScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    /** Opens the outside route for [holdMs]; the helper switches it off by itself afterwards. */
+    private suspend fun routeOn(holdMs: Long): String = send("ext_route", "navi:on:$holdMs")
+
+    /** For continuous sounds (hum, megaphone): keep re-holding the route while [active]. */
+    private fun holdRouteWhile(active: () -> Boolean) {
+        heartbeat?.cancel()
+        heartbeat = ownScope.launch {
+            while (active()) {
+                routeOn(ROUTE_HEARTBEAT_HOLD_MS)
+                kotlinx.coroutines.delay(ROUTE_HEARTBEAT_MS)
+            }
+        }
+    }
+
+    private suspend fun routeOffSoon() {
+        heartbeat?.cancel()
+        kotlinx.coroutines.delay(ROUTE_TAIL_MS)
+        send("ext_route", "off")
     }
 
     val outsideOutput get() = prefs.getString(KEY_OUTPUT, OUTPUT_OUTSIDE) != OUTPUT_CABIN
@@ -131,20 +156,30 @@ class ExternalSpeaker @Inject constructor(
      * route) or the cabin speakers (plain media usage) to check a sound first; plus the dB gain.
      * The pedestrian warning always goes outside.
      */
-    private suspend fun applyOutput(forceOutside: Boolean = false) {
+    private suspend fun applyOutput(forceOutside: Boolean = false, boostCapDb: Int = Int.MAX_VALUE): String {
         LocalAudio.setGainDb(gainDb)
-        if (forceOutside || outsideOutput) {
-            LocalAudio.usage = USAGE_OUTSIDE
-            ensureRoute()
-        } else {
+        val out = forceOutside || outsideOutput
+        LocalAudio.outside = out
+        LocalAudio.boostDb = minOf(BOOST_BASE_DB + gainDb, boostCapDb).coerceAtLeast(0)
+        if (!out) {
             LocalAudio.usage = USAGE_CABIN
+            return "cabin"
         }
+        val r = routeOn(ROUTE_FIRST_HOLD_MS)
+        kotlinx.coroutines.delay(ROUTE_SETTLE_MS)
+        return r
+    }
+
+    /** Plays a file; outside, the route is held for the sound's length plus the output's tail. */
+    private suspend fun playNow(path: String): String {
+        val route = applyOutput()
+        val res = LocalAudio.play(path)
+        if (LocalAudio.outside) routeOn(LocalAudio.lastDurationMs + ROUTE_TAIL_MS)
+        return "$res\nroute: $route"
     }
 
     private suspend fun playChime(locked: Boolean) {
-        val f = chimeFile(locked)
-        applyOutput()
-        LocalAudio.play(f.absolutePath)
+        playNow(chimeFile(locked).absolutePath)
     }
 
     // ---- actions from Settings ----
@@ -177,17 +212,16 @@ class ExternalSpeaker @Inject constructor(
     }
 
     suspend fun testHum(): String {
-        applyOutput()
+        val route = applyOutput()
+        if (LocalAudio.outside) routeOn(TEST_MS + ROUTE_TAIL_MS)
         val on = LocalAudio.toneOn(300.0)
         kotlinx.coroutines.delay(TEST_MS)
         LocalAudio.toneOff()
-        return on
+        if (LocalAudio.outside) routeOffSoon()
+        return "$on\nroute: $route"
     }
 
-    suspend fun testChime(locked: Boolean): String {
-        applyOutput()
-        return LocalAudio.play(chimeFile(locked).absolutePath)
-    }
+    suspend fun testChime(locked: Boolean): String = playNow(chimeFile(locked).absolutePath)
 
     /** Copies the chosen audio next to the chimes (a place the helper can read) and plays it. */
     suspend fun playFile(open: () -> InputStream?): String {
@@ -195,14 +229,21 @@ class ExternalSpeaker @Inject constructor(
         val dir = soundDir()
         val f = File(dir, "user_sound")
         open()?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return "Could not read the file."
-        applyOutput()
-        return LocalAudio.play(f.absolutePath)
+        return playNow(f.absolutePath)
     }
 
     suspend fun megaphone(on: Boolean): String {
         if (on && !parked) return "Only in P."
-        if (on) applyOutput()
-        return if (on) LocalAudio.micOn() else LocalAudio.micOff()
+        if (!on) {
+            val r = LocalAudio.micOff()
+            if (LocalAudio.outside) routeOffSoon()
+            return r
+        }
+        // No loudness boost beyond a little: the cabin microphone hears the outside speaker.
+        val route = applyOutput(boostCapDb = MEGAPHONE_BOOST_CAP_DB)
+        val r = LocalAudio.micOn()
+        if (LocalAudio.outside) holdRouteWhile { LocalAudio.micActive }
+        return "$r\nroute: $route"
     }
 
     /** Current AVAS settings as the car reports them. */
@@ -213,8 +254,10 @@ class ExternalSpeaker @Inject constructor(
 
     suspend fun stopAll(): String {
         pedOn = false
+        heartbeat?.cancel()
+        val r = LocalAudio.stopAll()
         send("ess_off")
-        return LocalAudio.stopAll()
+        return r + "\n" + send("ext_route", "off")
     }
 
     private suspend fun send(cmd: String, arg: String = ""): String {
@@ -271,6 +314,14 @@ class ExternalSpeaker @Inject constructor(
 
     companion object {
         private const val RETRY_MS = 1_000L
+        private const val ROUTE_FIRST_HOLD_MS = 4_000L
+        private const val ROUTE_SETTLE_MS = 300L
+        private const val ROUTE_TAIL_MS = 600L
+        private const val ROUTE_HEARTBEAT_MS = 1_500L
+        private const val ROUTE_HEARTBEAT_HOLD_MS = 4_000L
+        /** The outside route is too quiet unboosted; the dB slider takes this down to +15. */
+        private const val BOOST_BASE_DB = 45
+        private const val MEGAPHONE_BOOST_CAP_DB = 12
         private const val TAG = "ExternalSpeaker"
         const val PREFS = "external_speaker"
         const val KEY_ENABLED = "enabled"

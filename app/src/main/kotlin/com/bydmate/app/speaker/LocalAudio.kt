@@ -6,6 +6,8 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.media.audiofx.LoudnessEnhancer
+import android.os.Parcel
 import android.util.Log
 import java.io.File
 import kotlin.math.PI
@@ -20,6 +22,14 @@ object LocalAudio {
     private const val RATE = 22050
 
     @Volatile var usage = AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE
+
+    /** Outside: the car's navigation stream (heard outside while the helper holds the route on). */
+    @Volatile var outside = false
+
+    /** Loudness boost for the outside route, dB (its output is too quiet unboosted). */
+    @Volatile var boostDb = 45
+    private val enhancers = mutableListOf<LoudnessEnhancer>()
+    @Volatile var lastDurationMs = 0
     @Volatile private var gain = 1f
     @Volatile private var player: MediaPlayer? = null
     @Volatile private var toneThread: Thread? = null
@@ -28,10 +38,56 @@ object LocalAudio {
     @Volatile private var toneTrack: AudioTrack? = null
     @Volatile private var micTrack: AudioTrack? = null
 
-    private fun attributes(): AudioAttributes = AudioAttributes.Builder()
+    private fun attributes(): AudioAttributes = if (outside) naviAttributes() else AudioAttributes.Builder()
         .setUsage(usage)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
+
+    /**
+     * The car's navigation stream: usage media, content type 6 and flags 0x4800 (as documented by
+     * the BYD Assistant NG project). The public builder does not take the last two, so they are
+     * written into the parcelled form, whose first four ints are usage, content type, source, flags.
+     */
+    private fun naviAttributes(): AudioAttributes {
+        val base = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val p = Parcel.obtain()
+        return try {
+            base.writeToParcel(p, 0)
+            p.setDataPosition(4); p.writeInt(NAVI_CONTENT_TYPE)
+            p.setDataPosition(12); p.writeInt(NAVI_FLAGS)
+            p.setDataPosition(0)
+            AudioAttributes.CREATOR.createFromParcel(p)
+        } catch (t: Throwable) {
+            Log.w(TAG, "navi attributes failed", t)
+            base
+        } finally {
+            p.recycle()
+        }
+    }
+
+    private const val NAVI_CONTENT_TYPE = 6
+    private const val NAVI_FLAGS = 0x4800
+
+    /** Loudness boost on a playing session, outside only. */
+    private fun boost(sessionId: Int) {
+        if (!outside || boostDb <= 0) return
+        runCatching {
+            val le = LoudnessEnhancer(sessionId)
+            le.setTargetGain(boostDb * 100)
+            le.enabled = true
+            synchronized(enhancers) { enhancers += le }
+        }.onFailure { Log.w(TAG, "loudness boost failed", it) }
+    }
+
+    private fun releaseBoosts() = synchronized(enhancers) {
+        enhancers.forEach { runCatching { it.release() } }
+        enhancers.clear()
+    }
+
+    fun describe(): String = "output ${if (outside) "outside (navigation stream, +${boostDb} dB)" else "cabin (usage $usage)"}"
 
     fun setGainDb(db: Int): String {
         val d = db.coerceIn(-40, 0)
@@ -53,10 +109,12 @@ object LocalAudio {
             mp.setDataSource(f.absolutePath)
             mp.setOnCompletionListener { it.release(); if (player === it) player = null }
             mp.prepare()
-            mp.setVolume(gain, gain)
+            mp.setVolume(if (outside) 1f else gain, if (outside) 1f else gain)
+            boost(mp.audioSessionId)
             mp.start()
             player = mp
-            "playing ${f.name} (${mp.duration} ms, usage $usage)"
+            lastDurationMs = mp.duration
+            "playing ${f.name} (${mp.duration} ms, ${describe()})"
         }
     } catch (t: Throwable) {
         Log.w(TAG, "play failed", t)
@@ -83,7 +141,8 @@ object LocalAudio {
             val at = runCatching { track(RATE, maxOf(min, buf.size * 4)) }.getOrElse {
                 Log.w(TAG, "tone failed", it); toneThread = null; return@Thread
             }
-            at.setVolume(gain)
+            at.setVolume(if (outside) 1f else gain)
+            boost(at.audioSessionId)
             toneTrack = at
             var p1 = 0.0
             var p2 = 0.0
@@ -131,6 +190,7 @@ object LocalAudio {
                 val out = track(inRate, minIn * 2)
                 val buf = ShortArray(minIn / 2)
                 out.setVolume(gain)
+                boost(out.audioSessionId)
                 micTrack = out
                 try {
                     rec.startRecording()
@@ -156,11 +216,14 @@ object LocalAudio {
 
     fun micOff(): String { micThread = null; return "mic off" }
 
+    val micActive: Boolean get() = micThread != null
+
     fun stopAll(): String {
         player?.runCatching { stop(); release() }
         player = null
         toneOff()
         micOff()
+        releaseBoosts()
         return "stopped"
     }
 }

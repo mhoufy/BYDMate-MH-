@@ -53,7 +53,7 @@ class BlindSpotPreferences @Inject constructor(
      * its own centre view (lanes) or the Android layer, never both, so without a map a camera on
      * the cluster blanks the lane view; the cameras then go to the main screen instead.
      */
-    val clusterOnlyWithMap: Boolean get() = prefs.getBoolean(KEY_CLUSTER_ONLY_WITH_MAP, true)
+    val clusterOnlyWithMap: Boolean get() = prefs.getBoolean(KEY_CLUSTER_ONLY_WITH_MAP, false)
 
     /** Opt-in (#207): portrait main-screen windows with the picture turned 90°, like a mirror. */
     val pipRotate90: Boolean get() = prefs.getBoolean(KEY_PIP_ROTATE_90, false)
