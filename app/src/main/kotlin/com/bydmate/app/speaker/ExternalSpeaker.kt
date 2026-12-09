@@ -51,7 +51,9 @@ class ExternalSpeaker @Inject constructor(
     val lockSounds get() = prefs.getBoolean(KEY_LOCK_SOUNDS, true)
     val pedEnabled get() = prefs.getBoolean(KEY_PED, true)
     val pedKmh get() = prefs.getInt(KEY_PED_KMH, DEFAULT_PED_KMH)
-    val pedSoundPref: String get() = prefs.getString(KEY_PED_SOUND, SOUND_HUM) ?: SOUND_HUM
+    // The car's own outside clips (AVAS/Power/Sci-fi) do not exist on this car: only the hum or your file.
+    val pedSoundPref: String
+        get() = (prefs.getString(KEY_PED_SOUND, SOUND_HUM) ?: SOUND_HUM).let { if (it == SOUND_FILE) it else SOUND_HUM }
 
     /** "My sound" without a chosen file plays the hum. */
     private val effectivePedSound: String
@@ -224,6 +226,18 @@ class ExternalSpeaker @Inject constructor(
         kotlinx.coroutines.delay(TEST_MS)
         val off = send("ess_off")
         return "on:\n$on\n\noff:\n$off"
+    }
+
+    /** Plays the chosen D warning (your file or the hum) for a few seconds. */
+    suspend fun testWarning(): String {
+        if (pedSoundPref != SOUND_FILE || !hasCustom(KIND_WARNING)) return testHum()
+        val route = applyOutput()
+        if (LocalAudio.outside) routeOn(TEST_MS + ROUTE_TAIL_MS)
+        val r = LocalAudio.play(customFile(KIND_WARNING).absolutePath, loop = true)
+        kotlinx.coroutines.delay(TEST_MS)
+        LocalAudio.stopPlayer()
+        if (LocalAudio.outside) routeOffSoon()
+        return "$r\nroute: $route"
     }
 
     suspend fun testHum(): String {

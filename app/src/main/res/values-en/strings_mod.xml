@@ -124,4 +124,12 @@
     <string name="settings_extspk_lib_use">Use</string>
     <string name="settings_extspk_lib_play">Play</string>
     <string name="settings_extspk_lib_other_file">Other file</string>
+    <string name="settings_rhythm_mode">What the lights follow</string>
+    <string name="settings_rhythm_mode_spectrum">Full spectrum</string>
+    <string name="settings_rhythm_mode_beat">Beat (BPM)</string>
+    <string name="settings_rhythm_mode_bass">Bass</string>
+    <string name="settings_rhythm_mode_treble">Treble</string>
+    <string name="settings_rhythm_release">Give the lights back to the car</string>
+    <string name="settings_rhythm_release_desc">Stops BYDMate\'s rhythm now, so the car\'s own music rhythm works again. BYDMate also steps aside by itself while a BYD music app plays</string>
+    <string name="settings_rhythm_release_button">Give back</string>
 </resources>

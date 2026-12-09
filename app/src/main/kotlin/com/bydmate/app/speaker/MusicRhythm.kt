@@ -35,6 +35,15 @@ class MusicRhythm(
 
     val enabled: Boolean get() = prefs.getBoolean(KEY_ENABLED, false)
     val feed: Boolean get() = prefs.getBoolean(KEY_FEED, true)
+    val mode: String get() = prefs.getString(KEY_MODE, MODE_SPECTRUM) ?: MODE_SPECTRUM
+
+    // Beat follower (BEAT mode) and its tempo estimate.
+    private var beatLevel = 0f
+    private var energyAvg = 0f
+    private var lastBeatAt = 0L
+    private val beatGaps = ArrayDeque<Long>()
+    @Volatile var bpm = 0
+        private set
 
     @Volatile var running = false
         private set
@@ -50,6 +59,12 @@ class MusicRhythm(
     /** About once a second from the vehicle poll. */
     fun tick() {
         val now = System.currentTimeMillis()
+        // BYD's own music apps get the car's rhythm by themselves: leave the lights to the car then.
+        if (bydPlayerPlaying()) {
+            if (running && !busy) { busy = true; scope.launch { try { stop() } finally { busy = false } } }
+            lastPlayingAt = 0L
+            return
+        }
         val playing = enabled && musicPlaying()
         if (playing) lastPlayingAt = now
         val want = enabled && (playing || now - lastPlayingAt < LINGER_MS)
@@ -58,6 +73,24 @@ class MusicRhythm(
         scope.launch {
             try { if (want) start() else stop() } finally { busy = false }
         }
+    }
+
+    private fun bydPlayerPlaying(): Boolean = runCatching {
+        val msm = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as android.media.session.MediaSessionManager
+        val cn = android.content.ComponentName(context, com.bydmate.app.media.MediaSessionListenerService::class.java)
+        msm.getActiveSessions(cn).any {
+            it.packageName.startsWith("com.byd.") &&
+                it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
+        }
+    }.getOrDefault(false)
+
+    /** Hands the lights back to the car now, whatever BYDMate thinks it was doing. */
+    suspend fun release(): String {
+        stopFeed()
+        val r = send("rhythm_stop", "")
+        running = false
+        status = "given back to the car: $r"
+        return status
     }
 
     private fun musicPlaying(): Boolean = runCatching {
@@ -88,7 +121,9 @@ class MusicRhythm(
 
     suspend fun check(): String = buildString {
         appendLine(send("rhythm_probe", ""))
-        appendLine("music playing now: ${musicPlaying()}")
+        appendLine("music playing now: ${musicPlaying()}; BYD player playing: ${bydPlayerPlaying()}")
+        appendLine("mode: $mode; beat feed: ${if (visualizer != null) "on" else "off"}; tempo: ${if (bpm > 0) "$bpm BPM" else "-"}")
+        latestBands?.let { appendLine("last levels: ${it.joinToString(" ")}") }
         appendLine("microphone permission (needed for the band feed): ${hasRecordPermission()}")
         appendLine("visualizer capture sizes: ${runCatching { Visualizer.getCaptureSizeRange().joinToString("..") }.getOrElse { it.message }}")
         if (status.isNotEmpty()) appendLine("last: $status")
@@ -142,7 +177,7 @@ class MusicRhythm(
         val n = fft.size
         val bins = n / 2
         val binHz = sampleHz.toFloat() / n
-        val out = IntArray(BANDS)
+        val rel = FloatArray(BANDS)
         val lo = ln(LOW_HZ)
         val hi = ln(HIGH_HZ)
         for (b in 0 until BANDS) {
@@ -158,16 +193,53 @@ class MusicRhythm(
             }
             val db = (20 * log10(m + 1.0)).toFloat()
             peaks[b] = max(db, peaks[b] * PEAK_DECAY).coerceAtLeast(MIN_PEAK_DB)
-            val rel = ((db - FLOOR_DB) / (peaks[b] - FLOOR_DB)).coerceIn(0f, 1f).toDouble().pow(1.5)
-            out[b] = (1 + rel * 14).toInt().coerceIn(1, 15)
+            rel[b] = ((db - FLOOR_DB) / (peaks[b] - FLOOR_DB)).coerceIn(0f, 1f)
         }
-        return out
+        val shaped: FloatArray = when (mode) {
+            MODE_BASS -> FloatArray(BANDS) { rel.slice(0..3).max() }
+            MODE_TREBLE -> FloatArray(BANDS) { rel.slice(10 until BANDS).average().toFloat() }
+            MODE_BEAT -> FloatArray(BANDS) { beat(rel) }
+            else -> rel
+        }
+        return IntArray(BANDS) { (1 + shaped[it].toDouble().pow(1.5) * 14).toInt().coerceIn(1, 15) }
+    }
+
+    /** Flashes on each bass hit (an energy jump over the recent average), then fades; tracks the tempo. */
+    private fun beat(rel: FloatArray): Float {
+        val e = rel.slice(0..3).average().toFloat()
+        val now = System.currentTimeMillis()
+        val hit = e > energyAvg * BEAT_JUMP && e > BEAT_MIN && now - lastBeatAt > BEAT_MIN_GAP_MS
+        energyAvg = energyAvg * 0.9f + e * 0.1f
+        if (hit) {
+            if (lastBeatAt > 0) {
+                val gap = now - lastBeatAt
+                if (gap in 250..2000) {
+                    beatGaps.addLast(gap)
+                    while (beatGaps.size > 12) beatGaps.removeFirst()
+                    bpm = (60_000 / beatGaps.sorted()[beatGaps.size / 2]).toInt()
+                }
+            }
+            lastBeatAt = now
+            beatLevel = 1f
+        } else {
+            beatLevel *= BEAT_DECAY
+        }
+        return beatLevel
     }
 
     companion object {
         private const val TAG = "MusicRhythm"
         const val KEY_ENABLED = "music_rhythm_enabled"
         const val KEY_FEED = "music_rhythm_feed"
+        const val KEY_MODE = "music_rhythm_mode"
+        const val MODE_SPECTRUM = "SPECTRUM"
+        const val MODE_BASS = "BASS"
+        const val MODE_TREBLE = "TREBLE"
+        const val MODE_BEAT = "BEAT"
+        private const val BEAT_JUMP = 1.35f
+        private const val BEAT_MIN = 0.25f
+        private const val BEAT_MIN_GAP_MS = 250L
+        private const val BEAT_DECAY = 0.82f
         private const val BANDS = 16
         private const val LINGER_MS = 4_000L
         private const val CAPTURE_SIZE = 1024

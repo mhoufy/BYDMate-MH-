@@ -325,8 +325,8 @@ object ExtSpeakerDaemon {
         }
     }
 
+    /** Always asks the car to stop, even after a helper restart forgot that it was on. */
     private fun rhythmStop(): Pair<Int, String> {
-        if (!rhythmOn) return 0 to "rhythm already off"
         return try {
             val svc = audioService()
             val two = runCatching {

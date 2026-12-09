@@ -124,4 +124,12 @@
     <string name="settings_extspk_lib_use">Выбрать</string>
     <string name="settings_extspk_lib_play">Слушать</string>
     <string name="settings_extspk_lib_other_file">Другой файл</string>
+    <string name="settings_rhythm_mode">За чем следует подсветка</string>
+    <string name="settings_rhythm_mode_spectrum">Весь спектр</string>
+    <string name="settings_rhythm_mode_beat">Бит (BPM)</string>
+    <string name="settings_rhythm_mode_bass">Басы</string>
+    <string name="settings_rhythm_mode_treble">Верхние частоты</string>
+    <string name="settings_rhythm_release">Вернуть подсветку машине</string>
+    <string name="settings_rhythm_release_desc">Останавливает ритм BYDMate сейчас, и собственный ритм машины снова работает. Пока играет музыкальное приложение BYD, BYDMate сам не вмешивается</string>
+    <string name="settings_rhythm_release_button">Вернуть</string>
 </resources>

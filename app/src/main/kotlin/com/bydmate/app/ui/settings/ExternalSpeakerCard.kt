@@ -218,9 +218,6 @@ internal fun ExternalSpeakerCard() {
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     ) {
                         listOf(
-                            ExternalSpeaker.SOUND_AVAS to stringResource(R.string.settings_extspk_sound_avas),
-                            ExternalSpeaker.SOUND_POWER to stringResource(R.string.settings_extspk_sound_power),
-                            ExternalSpeaker.SOUND_SCI_FI to stringResource(R.string.settings_extspk_sound_scifi),
                             ExternalSpeaker.SOUND_HUM to stringResource(R.string.settings_extspk_sound_hum),
                             ExternalSpeaker.SOUND_FILE to stringResource(R.string.settings_extspk_sound_mine),
                         ).forEach { (key, label) ->
@@ -303,7 +300,7 @@ internal fun ExternalSpeakerCard() {
                     buttonLabel = stringResource(R.string.settings_extspk_test_ped),
                     onClick = {
                         if (!busy) run { s ->
-                            if (pedSound == ExternalSpeaker.SOUND_HUM) s.testHum() else s.testCarSound(pedSound)
+                            s.testWarning()
                         }
                     },
                     secondButtonLabel = stringResource(R.string.settings_extspk_test_chime),
