@@ -711,8 +711,6 @@ internal fun DisplaySection() {
 
     GoogleMapsHudCheckCard()
 
-    ExternalSpeakerCard()
-
     PhoneTransferCard()
 
     GitHubDiagnosticsCard()

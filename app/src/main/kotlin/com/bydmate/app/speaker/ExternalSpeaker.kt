@@ -53,19 +53,23 @@ class ExternalSpeaker @Inject constructor(
     val pedKmh get() = prefs.getInt(KEY_PED_KMH, DEFAULT_PED_KMH)
     val pedSoundPref: String get() = prefs.getString(KEY_PED_SOUND, SOUND_POWER) ?: SOUND_POWER
 
+    /** Ambient light following any music player (Settings > Sounds). */
+    val rhythm: MusicRhythm by lazy { MusicRhythm(context) { c, a -> send(c, a) } }
+
     fun start(scope: CoroutineScope) {
         this.scope = scope
     }
 
     fun stop() {
         val s = scope ?: return
-        s.launch(Dispatchers.IO) { LocalAudio.stopAll(); send("ess_off") }
+        s.launch(Dispatchers.IO) { LocalAudio.stopAll(); send("ess_off"); if (rhythm.running) rhythm.stop() }
         pedOn = false
     }
 
     /** Called on every vehicle poll (about once a second while the car is on). */
     fun onPollSnapshot(data: DiParsData) {
         lastData = data
+        rhythm.tick()
         val s = scope ?: return
         if (!enabled) {
             if (pedOn) s.launch(Dispatchers.IO) { pedestrian(false, null) }

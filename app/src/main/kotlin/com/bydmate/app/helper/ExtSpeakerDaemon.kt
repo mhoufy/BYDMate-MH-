@@ -76,6 +76,10 @@ object ExtSpeakerDaemon {
             "avas_read" -> 0 to avasRead()
             "avas_set" -> avasSet(arg)
             "ext_route" -> extRoute(arg)
+            "rhythm_probe" -> 0 to rhythmProbe(context)
+            "rhythm_start" -> rhythmStart()
+            "rhythm_stop" -> rhythmStop()
+            "rhythm_bands" -> rhythmBands(context, arg)
             "ess_on" -> ess(true, arg)
             "ess_off" -> ess(false, "")
             "route_on" -> route(context, true)
@@ -275,6 +279,98 @@ object ExtSpeakerDaemon {
     }
 
     /** arg "FIELD:value[:DEVICE]" — only the AVAS/exterior-speaker settings are accepted. */
+    // ---- the car's ambient-light music rhythm (personal build) ----
+    // How the car does it, as documented in the DiPlay project (GPL-3.0, BydCarMusicRhythm.kt); written
+    // here independently. BYD's audio service starts its own rhythm for its media centre:
+    // IAudioService.startAudioOutput("com.byd.mediacenter", token), stopped with stopAudioOutput.
+    // On units whose audio service makes no spectrum itself, the lamp controller takes 16 band levels
+    // (1..15) through BYDAutoDeviceManager.setIntArray(audioDeviceType, ids, values), the ids starting
+    // at 774897672, 4 apart.
+
+    private const val MEDIA_CENTRE = "com.byd.mediacenter"
+    private const val BAND_COUNT = 16
+    private const val BAND_FIRST_ID = 774897672
+    private const val BAND_STEP = 4
+    private val rhythmToken = android.os.Binder()
+    @Volatile private var rhythmOn = false
+    @Volatile private var bandFeed: Pair<Any, java.lang.reflect.Method>? = null
+    @Volatile private var bandType = 0
+
+    private fun audioService(): Any {
+        val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
+            .invoke(null, "audio") as android.os.IBinder
+        return checkNotNull(Class.forName("android.media.IAudioService\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder))
+    }
+
+    private fun rhythmProbe(context: Context?): String = buildString {
+        val svc = runCatching { audioService() }.getOrElse { return "audio service: ${it.message}" }
+        val ms = svc.javaClass.methods.filter { it.name.contains("AudioOutput") }
+            .map { it.name + "(" + it.parameterTypes.joinToString { p -> p.simpleName } + ")" }
+        appendLine("audio service rhythm calls: ${ms.ifEmpty { listOf("none") }.joinToString()}")
+        appendLine("band feed: ${runCatching { feed(context); "ready (audio device type $bandType)" }.getOrElse { "unavailable: ${it.message}" }}")
+        appendLine("rhythm running: $rhythmOn")
+    }
+
+    private fun rhythmStart(): Pair<Int, String> {
+        if (rhythmOn) return 0 to "rhythm already on"
+        return try {
+            val svc = audioService()
+            svc.javaClass.getMethod("startAudioOutput", String::class.java, android.os.IBinder::class.java)
+                .invoke(svc, MEDIA_CENTRE, rhythmToken)
+            rhythmOn = true
+            0 to "rhythm on"
+        } catch (t: Throwable) {
+            -1 to "rhythm start failed: ${(t.cause ?: t).javaClass.simpleName}: ${(t.cause ?: t).message}"
+        }
+    }
+
+    private fun rhythmStop(): Pair<Int, String> {
+        if (!rhythmOn) return 0 to "rhythm already off"
+        return try {
+            val svc = audioService()
+            val two = runCatching {
+                svc.javaClass.getMethod("stopAudioOutput", String::class.java, android.os.IBinder::class.java)
+            }.getOrNull()
+            if (two != null) two.invoke(svc, MEDIA_CENTRE, rhythmToken)
+            else svc.javaClass.getMethod("stopAudioOutput", String::class.java).invoke(svc, MEDIA_CENTRE)
+            rhythmOn = false
+            0 to "rhythm off"
+        } catch (t: Throwable) {
+            rhythmOn = false
+            -1 to "rhythm stop failed: ${(t.cause ?: t).message}"
+        }
+    }
+
+    private fun feed(context: Context?): Pair<Any, java.lang.reflect.Method> {
+        bandFeed?.let { return it }
+        val ctx = checkNotNull(context) { "no context" }
+        val mc = Class.forName("android.hardware.bydauto.BYDAutoDeviceManager")
+        val manager = checkNotNull(mc.getMethod("getInstance", Context::class.java).invoke(null, ctx))
+        val set = mc.methods.first {
+            it.name == "setIntArray" && it.parameterTypes.contentEquals(
+                arrayOf(Int::class.javaPrimitiveType, IntArray::class.java, IntArray::class.java))
+        }
+        val ac = Class.forName("android.hardware.bydauto.audio.BYDAutoAudioDevice")
+        val dev = checkNotNull(ac.getMethod("getInstance", Context::class.java).invoke(null, ctx))
+        bandType = (ac.getMethod("getDevicetype").invoke(dev) as Number).toInt()
+        return (manager to set).also { bandFeed = it }
+    }
+
+    private val bandIds = IntArray(BAND_COUNT) { BAND_FIRST_ID + BAND_STEP * it }
+
+    private fun rhythmBands(context: Context?, arg: String): Pair<Int, String> {
+        val v = arg.trim().split(' ').mapNotNull { it.toIntOrNull() }
+        if (v.size != BAND_COUNT || v.any { it !in 1..15 }) return -1 to "need 16 values 1..15"
+        return try {
+            val (m, set) = feed(context)
+            val r = (set.invoke(m, bandType, bandIds, v.toIntArray()) as Number).toInt()
+            (if (r == 0) 0 else -1) to "bands -> $r"
+        } catch (t: Throwable) {
+            -1 to "bands failed: ${(t.cause ?: t).message}"
+        }
+    }
+
     // ---- the outside route (personal build) ----
     // Documented by the BYD Assistant NG project (GPL-3.0, docs/byd-internals/exterior-speaker.md):
     // while the navigation route is on, the car's navigation stream is heard outside only; the media

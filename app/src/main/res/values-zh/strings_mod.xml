@@ -100,4 +100,12 @@
     <string name="settings_transfer_install">Install</string>
     <string name="settings_blindspot_only_with_map_title">Cluster only when a map is shown there</string>
     <string name="settings_blindspot_only_with_map_desc">Without a map on the cluster, the cameras appear on the main screen so the car\'s lane view stays visible. The cluster can show either the car\'s own picture or BYDMate, not both</string>
+    <string name="settings_section_sounds_title">Sounds</string>
+    <string name="settings_rhythm_title">Ambient light to music</string>
+    <string name="settings_rhythm_desc">The car moves its ambient light with the music only for BYD\'s own music apps. With this on, BYDMate starts the car\'s light rhythm whenever any app plays music, such as YouTube Music. Turn on the music rhythm in the car\'s ambient light menu too</string>
+    <string name="settings_rhythm_enable">Light rhythm for every music app</string>
+    <string name="settings_rhythm_feed">Send the beat from BYDMate</string>
+    <string name="settings_rhythm_feed_desc">BYDMate measures the music and sends it to the light controller. Needed on cars whose own rhythm stays dark; uses the microphone permission to read the sound output, not the microphone</string>
+    <string name="settings_rhythm_check">Check what the car supports</string>
+    <string name="settings_rhythm_check_button">Check</string>
 </resources>
