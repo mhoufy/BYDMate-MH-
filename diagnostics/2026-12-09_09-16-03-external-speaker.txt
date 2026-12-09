@@ -1,0 +1,7 @@
+BYDMate 4.6.0.34 (530034)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-09_09-16-03
+Topic: external-speaker
+
+playing chime_unlock.wav (400 ms, output outside (navigation stream, +45 dB))
+route: ADAS_UE_BROADCAST_POSITION_SET not named on this car; raw id 0xAA000282; dev 1002 write 1 -> status 1 (0)
