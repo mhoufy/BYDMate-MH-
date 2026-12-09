@@ -415,6 +415,13 @@ class ExternalSpeaker @Inject constructor(
 
     suspend fun preview(file: File): String = playNow(file.absolutePath)
 
+    /** Empties the library. Sounds already chosen for lock, unlock or the warning keep working (they are copies). */
+    fun clearLibrary(): String {
+        val n = libraryFiles().size
+        libraryDir().listFiles()?.forEach { it.delete() }
+        return "Removed $n sound(s) from the library."
+    }
+
     fun deleteFromLibrary(file: File): String {
         file.delete()
         return "Removed ${file.name}"

@@ -134,4 +134,5 @@
     <string name="settings_rhythm_release_button">Give back</string>
     <string name="settings_extspk_ped_gain_title">Warning volume</string>
     <string name="settings_extspk_ped_gain_desc">Silent while the car stands still; from walking pace it grows louder with speed up to this volume</string>
+    <string name="settings_extspk_lib_clear">Clear library</string>
 </resources>

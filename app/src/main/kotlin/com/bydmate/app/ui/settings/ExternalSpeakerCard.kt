@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -135,10 +136,11 @@ internal fun ExternalSpeakerCard() {
             },
             title = { Text(stringResource(R.string.settings_extspk_lib_title)) },
             text = {
-                Box(Modifier.verticalScroll(rememberScrollState())) {
-                    Column {
-                        if (files.isEmpty()) Text(stringResource(R.string.settings_extspk_lib_empty), style = MaterialTheme.typography.bodySmall)
-                        files.forEach { f ->
+                if (files.isEmpty()) Text(stringResource(R.string.settings_extspk_lib_empty), style = MaterialTheme.typography.bodySmall)
+                // A lazy list: a library of a hundred sounds stays light.
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                        items(files.size) { idx ->
+                            val f = files[idx]
                             SettingActionRow(
                                 title = f.nameWithoutExtension,
                                 buttonLabel = stringResource(R.string.settings_extspk_lib_use),
@@ -150,7 +152,6 @@ internal fun ExternalSpeakerCard() {
                                 onSecondClick = { ExternalSpeaker.instance?.let { s -> scope.launch(Dispatchers.IO) { s.preview(f) } } },
                             )
                         }
-                    }
                 }
             },
         )
@@ -192,6 +193,13 @@ internal fun ExternalSpeakerCard() {
                     secondButtonLabel = stringResource(R.string.settings_extspk_lib_from_transfer),
                     onSecondClick = { run { s -> s.importFromTransfer().also { customVersion++ } } },
                 )
+                if (libCount > 0) {
+                    SettingActionRow(
+                        title = "",
+                        buttonLabel = stringResource(R.string.settings_extspk_lib_clear),
+                        onClick = { run { s -> s.clearLibrary().also { customVersion++ } } },
+                    )
+                }
                 if (lockSounds) {
                     CustomSoundRow(ExternalSpeaker.KIND_LOCK, R.string.settings_extspk_custom_lock)
                     CustomSoundRow(ExternalSpeaker.KIND_UNLOCK, R.string.settings_extspk_custom_unlock)

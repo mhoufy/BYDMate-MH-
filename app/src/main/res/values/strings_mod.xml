@@ -134,4 +134,5 @@
     <string name="settings_rhythm_release_button">Вернуть</string>
     <string name="settings_extspk_ped_gain_title">Громкость предупреждения</string>
     <string name="settings_extspk_ped_gain_desc">Молчит, пока машина стоит; с началом движения становится громче со скоростью, до этой громкости</string>
+    <string name="settings_extspk_lib_clear">Очистить библиотеку</string>
 </resources>
