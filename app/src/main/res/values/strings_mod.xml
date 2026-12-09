@@ -105,7 +105,7 @@
     <string name="settings_rhythm_desc">Машина двигает подсветку в такт музыке только для своих музыкальных приложений BYD. С этой настройкой BYDMate включает ритм подсветки, когда музыку играет любое приложение, например YouTube Music. Ритм музыки нужно включить и в меню подсветки машины</string>
     <string name="settings_rhythm_enable">Ритм подсветки для любого плеера</string>
     <string name="settings_rhythm_feed">Передавать ритм из BYDMate</string>
-    <string name="settings_rhythm_feed_desc">BYDMate измеряет музыку и передаёт её контроллеру подсветки. Нужно, если собственный ритм машины не светится; использует разрешение на микрофон, чтобы читать звук на выходе, а не микрофон</string>
+    <string name="settings_rhythm_feed_desc">На этой машине лучше выключить: машина сама измеряет музыку любого приложения. Включено: вместо этого ритм и режимы ниже задаёт BYDMate, для машин, где свой ритм не светится</string>
     <string name="settings_rhythm_check">Проверить, что поддерживает машина</string>
     <string name="settings_rhythm_check_button">Проверить</string>
     <string name="settings_extspk_custom_lock">Звук закрытия</string>

@@ -34,7 +34,7 @@ class MusicRhythm(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val enabled: Boolean get() = prefs.getBoolean(KEY_ENABLED, false)
-    val feed: Boolean get() = prefs.getBoolean(KEY_FEED, true)
+    val feed: Boolean get() = prefs.getBoolean(KEY_FEED, false)
     val mode: String get() = prefs.getString(KEY_MODE, MODE_SPECTRUM) ?: MODE_SPECTRUM
 
     // Beat follower (BEAT mode) and its tempo estimate.
@@ -55,6 +55,7 @@ class MusicRhythm(
     private var sender: Job? = null
     @Volatile private var latestBands: IntArray? = null
     private val peaks = FloatArray(BANDS) { MIN_PEAK_DB }
+    private val smooth = FloatArray(BANDS)
 
     /**
      * About once a second from the vehicle poll. The car keys its rhythm by the media centre's name, so
@@ -219,7 +220,12 @@ class MusicRhythm(
             MODE_BEAT -> FloatArray(BANDS) { beat(rel) }
             else -> rel
         }
-        return IntArray(BANDS) { (1 + shaped[it].toDouble().pow(1.5) * 14).toInt().coerceIn(1, 15) }
+        // Fast rise, slow fall, and a floor: the lamps follow the music without blacking out.
+        for (i in 0 until BANDS) {
+            val v = shaped[i]
+            smooth[i] = if (v > smooth[i]) v else smooth[i] * RELEASE + v * (1 - RELEASE)
+        }
+        return IntArray(BANDS) { (FLOOR_LEVEL + smooth[it].toDouble().pow(1.2) * (15 - FLOOR_LEVEL)).toInt().coerceIn(1, 15) }
     }
 
     /** Flashes on each bass hit (an energy jump over the recent average), then fades; tracks the tempo. */
@@ -257,7 +263,9 @@ class MusicRhythm(
         private const val BEAT_JUMP = 1.35f
         private const val BEAT_MIN = 0.25f
         private const val BEAT_MIN_GAP_MS = 250L
-        private const val BEAT_DECAY = 0.82f
+        private const val BEAT_DECAY = 0.88f
+        private const val RELEASE = 0.75f
+        private const val FLOOR_LEVEL = 4
         private const val BANDS = 16
         private const val LINGER_MS = 4_000L
         private const val CAPTURE_SIZE = 1024
