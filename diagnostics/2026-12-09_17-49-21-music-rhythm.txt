@@ -1,0 +1,13 @@
+BYDMate 4.6.0.38 (530038)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-09_17-49-21
+Topic: music-rhythm
+
+audio service rhythm calls: startAudioOutput(String, IBinder), stopAudioOutput(String, IBinder)
+band feed: ready (audio device type 1002)
+rhythm running: true
+
+music playing now: true
+microphone permission (needed for the band feed): true
+visualizer capture sizes: 128..1024
+last: rhythm on; band feed on
