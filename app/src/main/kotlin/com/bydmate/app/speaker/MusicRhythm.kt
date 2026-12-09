@@ -56,22 +56,33 @@ class MusicRhythm(
     @Volatile private var latestBands: IntArray? = null
     private val peaks = FloatArray(BANDS) { MIN_PEAK_DB }
 
-    /** About once a second from the vehicle poll. */
+    /**
+     * About once a second from the vehicle poll. The car keys its rhythm by the media centre's name, so
+     * a stop from BYDMate also stops it for BYD's own player: never stop while a BYD player plays.
+     * BYDMate's beat feed runs only for other players; for BYD's player the car measures the music itself.
+     */
     fun tick() {
         val now = System.currentTimeMillis()
-        // BYD's own music apps get the car's rhythm by themselves: leave the lights to the car then.
-        if (bydPlayerPlaying()) {
-            if (running && !busy) { busy = true; scope.launch { try { stop() } finally { busy = false } } }
-            lastPlayingAt = 0L
-            return
-        }
-        val playing = enabled && musicPlaying()
-        if (playing) lastPlayingAt = now
+        val byd = bydPlayerPlaying()
+        val playing = byd || musicPlaying()
+        if (enabled && playing) lastPlayingAt = now
         val want = enabled && (playing || now - lastPlayingAt < LINGER_MS)
-        if (want == running || busy) return
+        val wantFeed = want && feed && !byd
+        if (busy) return
+        val needStart = want && !running
+        val needStop = !want && running && !byd
+        val feedChange = running && want && wantFeed != (visualizer != null)
+        if (!needStart && !needStop && !feedChange) return
         busy = true
         scope.launch {
-            try { if (want) start() else stop() } finally { busy = false }
+            try {
+                when {
+                    needStart -> start(wantFeed)
+                    needStop -> stop()
+                    wantFeed -> startFeed()
+                    else -> stopFeed()
+                }
+            } finally { busy = false }
         }
     }
 
@@ -87,9 +98,16 @@ class MusicRhythm(
     /** Hands the lights back to the car now, whatever BYDMate thinks it was doing. */
     suspend fun release(): String {
         stopFeed()
-        val r = send("rhythm_stop", "")
-        running = false
-        status = "given back to the car: $r"
+        status = if (bydPlayerPlaying()) {
+            // A stop would switch it off for BYD's player too: switch the car's own rhythm (back) on.
+            val r = send("rhythm_start", "")
+            running = true
+            "BYD player playing: the car's own rhythm switched (back) on, BYDMate's beat feed off ($r)"
+        } else {
+            val r = send("rhythm_stop", "")
+            running = false
+            "given back to the car: $r. If BYD's player then stays without rhythm, pause and play it once"
+        }
         return status
     }
 
@@ -101,10 +119,10 @@ class MusicRhythm(
         }
     }.getOrDefault(false)
 
-    suspend fun start(): String {
+    suspend fun start(withFeed: Boolean = feed): String {
         val r = send("rhythm_start", "")
         running = true
-        val f = if (feed) startFeed() else "band feed off"
+        val f = if (withFeed) startFeed() else "band feed off"
         status = "$r; $f"
         Log.i(TAG, status)
         return status

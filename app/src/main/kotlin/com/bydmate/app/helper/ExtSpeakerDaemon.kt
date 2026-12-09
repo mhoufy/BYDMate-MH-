@@ -313,7 +313,7 @@ object ExtSpeakerDaemon {
     }
 
     private fun rhythmStart(): Pair<Int, String> {
-        if (rhythmOn) return 0 to "rhythm already on"
+
         return try {
             val svc = audioService()
             svc.javaClass.getMethod("startAudioOutput", String::class.java, android.os.IBinder::class.java)
