@@ -1,0 +1,173 @@
+BYDMate 4.6.0.32 (530032)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-09_08-46-29
+Topic: external-speaker
+
+autoservice: true
+amplifier classes: true (system apk)
+amplifier service: true
+  asBinder()
+  get3DSoundEffectStatus()
+  getAdjustVolumeWithSpeedStatus()
+  getAmplifierConfig(int)
+  getAmplifierInfo()
+  getAvailableCustomizedSoundFeatureOptions()
+  getAvailableHeadrestSoundEffectModes()
+  getAvailableSoundFeatureModes()
+  getAvailableSoundFieldFocusModes()
+  getCmdArkamysSoundStageMode()
+  getCustomizedSoundFeature(int)
+  getCustomizedSoundFieldFocusSetting(int)
+  getCustomizedSpaceSoundSetting()
+  getDiracLiveStageMode()
+  getHeadrestSoundEffectMode()
+  getInterfaceDescriptor()
+  getSoundFeatureMatrixSetting(int)
+  getSoundFeatureMode()
+  getSoundFieldFocusMode()
+  getSpaceSoundMode()
+  is3DSwitchEnable()
+  isAudioLoudnessEnable()
+  isExteriorSpeakerSwitchEnable()
+  isLeftFrontHeadrestSpeakerEnable()
+  isRLSAEnable()
+  isRightFrontHeadrestSpeakerEnable()
+  registerAmplifier3DAudioIPCListener(ICarAmplifier3DAudioIPCListener)
+  registerAmplifierDiracIPCListener(ICarAmplifierDiracIPCListener)
+  registerAmplifierHeadrestSoundEffectIPCListener(ICarAmplifierHeadrestSoundEffectIPCListener)
+  registerAmplifierSoundFeatureIPCListener(ICarAmplifierSoundFeatureIPCListener)
+  registerAmplifierSoundFieldFocusIPCListener(ICarAmplifierSoundFieldFocusIPCListener)
+  registerAmplifierSpaceSoundIPCListener(ICarAmplifierSpaceSoundIPCListener)
+  registerAmplifierSpeakerStatusIPCListener(ICarAmplifierSpeakerStatusIPCListener)
+  set3DSoundEffectStatus(int)
+  set3DSwitchEnable(boolean)
+  setAdjustVolumeWithSpeedStatus(int)
+  setAudioLoudnessEnable(boolean)
+  setCmdArkamysSoundStageMode(int)
+  setCustomizedSoundFeature(int, int)
+  setCustomizedSoundFieldFocusSetting(int, int)
+  setCustomizedSpaceSoundSetting(int)
+  setDiracLiveStageMode(int)
+  setExteriorSpeakerSwitchEnable(boolean)
+  setHeadrestSoundEffectMode(int)
+  setLeftFrontHeadrestSpeakerEnable(boolean)
+  setRLSAEnable(boolean)
+  setRightFrontHeadrestSpeakerEnable(boolean)
+  setSoundFeatureMatrixSetting(int, int)
+  setSoundFeatureMode(int)
+  setSoundFieldFocusMode(int)
+  setSpaceSoundMode(int)
+  unregisterAmplifier3DAudioIPCListener(ICarAmplifier3DAudioIPCListener)
+  unregisterAmplifierDiracIPCListener(ICarAmplifierDiracIPCListener)
+  unregisterAmplifierHeadrestSoundEffectIPCListener(ICarAmplifierHeadrestSoundEffectIPCListener)
+  unregisterAmplifierSoundFeatureIPCListener(ICarAmplifierSoundFeatureIPCListener)
+  unregisterAmplifierSoundFieldFocusIPCListener(ICarAmplifierSoundFieldFocusIPCListener)
+  unregisterAmplifierSpaceSoundIPCListener(ICarAmplifierSpaceSoundIPCListener)
+  unregisterAmplifierSpeakerStatusIPCListener(ICarAmplifierSpeakerStatusIPCListener)
+  isExteriorSpeakerSwitchEnable = null
+sound sources: SCI_FI, POWER
+setting device: true
+feature ids:
+  ADAS_BROADCAST_AFTER_GET_ACCSIGNAL=0x32D00023
+  ADAS_BROADCAST_AFTER_GET_ICCSIGNAL=0x29C00010
+  AUDIO_AMPLIFIER_CONFIG=0x4FD00030
+  AUDIO_AVAS_SOUND_SOURCE_SET_SET=0x1B10003D
+  AUDIO_AVAS_SOUND_SOURCE_STATE=0x4C60002D
+  AUDIO_AVAS_SOURCE_TYPE=0x99000162
+  AUDIO_EXTERIOR_SPEAKER_SWITCH_SET=0x1C10000E
+  AUDIO_HAS_EXTERNAL_FM_CHIP=0x99000161
+  AUDIO_LOUDSPEAKER_NUM=0x42100044
+  AUDIO_MIC_AMP_GAIN=0x42B00008
+  AUDIO_MIC_AMP_GAIN_SET=0x4E068010
+  AUDIO_SPEAKERS_NUMBER=0x4FD00008
+  CHARGING_DISCHARGE_TO_OUTSIDE_LOW_WARN=0x4380002B
+  INSTRUMENT_2IN1_HEADLAMP_FAILURE_WARN_LIGHT=0x28F00026
+  INSTRUMENT_2IN1_HEADLAMP_FAILURE_WARN_LIGHT_COLOR=0x28F00029
+  INSTRUMENT_B_M_LEFT_HEADLAMP_SYSTEM=0x3D95D030
+  INSTRUMENT_B_M_PEDESTRIAN_DETECTION_SYSTEM=0x3D95D034
+  INSTRUMENT_B_M_RIGHT_HEADLAMP_SYSTEM=0x3D95D031
+  INSTRUMENT_CLEAR_INFO_EXTERNAL_CHARGE_POWER_SET=0x1E000013
+  INSTRUMENT_DD_EXTERNAL_CHARGE_POWER=0x4A508010
+  INSTRUMENT_EXTERNAL_CHARGING_POWER=0x4A508010
+  INSTRUMENT_INTELLIGENT_FAR_LIGHT_LAMP_SYSTEM=0x0007A935
+  LIGHT_REAR_FOG_LAMPS=0x38A00010
+  SET_ATMOSPHERE_LAMP_BRIGHTNESS_SET=0x0009F93D
+  SET_ATMOSPHERE_LAMP_COLOR_B_VALUE_SET=0x0008908D
+  SET_ATMOSPHERE_LAMP_COLOR_G_VALUE_SET=0x2EF00010
+  SET_ATMOSPHERE_LAMP_COLOR_R_VALUE_SET=0x2EF00008
+  SET_ATMOSPHERE_LAMP_LINKAGE_SETTING_FEEDBACK=0x42E0003F
+  SET_ATMOSPHERE_LAMP_PANEL_STATE=0x3B300008
+  SET_ATMOSPHERE_LAMP_PANEL_STATE_SET=0x4C109010
+  SET_ATMOSPHERE_LAMP_TEMPRATURE_SET=0x33F00018
+  SET_ATMOSPHERE_LAMP_TEXT_ANIMATION_TYPE_SET=0x1CA01038
+  SET_ATMOSPHERE_LAMP_TEXT_BACKGROND_SET=0x1CA01040
+  SET_ATMOSPHERE_LAMP_TEXT_COLOR_BLUE_SET=0x1CA01030
+  SET_ATMOSPHERE_LAMP_TEXT_COLOR_GREEN_SET=0x1CA01028
+  SET_ATMOSPHERE_LAMP_TEXT_COLOR_RED_SET=0x1CA01020
+  SET_ATMOSPHERE_LAMP_TEXT_LENGTH_SET=0x1CA01018
+  SET_ATMOSPHERE_LAMP_TEXT_PLAY_SPEED_SET=0x1CA0103C
+  SET_ATMOSPHERE_LAMP_TEXT_SET=0x1CAA1008
+  SET_ATMOSPHERE_LAMP_TEXT_STATE=0x3B300014
+  SET_ATMOSPHERE_LAMP_TEXT_STATE_SET=0x1CA01010
+  SET_ATMOSPHERE_LAMP_TEXT_TRIGGER_NUMBER=0x3B300018
+  SET_ATMOSPHERE_LAMP_TEXT_TRIGGER_NUMBER_SET=0x1CA01012
+  SET_ATMOSPHERE_LAMP_WEATHER_SET=0x33F00010
+  SET_CMD_HEADLAMP_HEIGHT_CONFIG=0x3FF0000E
+  SET_CMD_HEADLAMP_HEIGHT_LEVEL=0x000C1F9C
+  SET_CMD_HEADLAMP_HEIGHT_LEVEL_SET=0x43100024
+  SET_COURTESY_LAMP_TIME=0x39400010
+  SET_COURTESY_LAMP_TIME_SET=0x3E300025
+  SET_DRIVING_LAMP_SET=0x4F500009
+  SET_GAMECAR_ATMOSPHERE_LAMP_EFFECT_SET=0x2DD00020
+  SET_HAS_INTERIOR_ATMOSPHERE_LAMP=0x3FF00000
+  SET_INTERIOR_ATMOSPHERE_LAMP_AREA=0x42E00020
+  SET_INTERIOR_ATMOSPHERE_LAMP_AREA_SET=0x3FC00014
+  SET_INTERIOR_ATMOSPHERE_LAMP_BRIGHTNESS=0x0007F8AE
+  SET_INTERIOR_ATMOSPHERE_LAMP_BRIGHTNESS_SET=0x3FC00010
+  SET_INTERIOR_ATMOSPHERE_LAMP_COLOR=0x000453C2
+  SET_INTERIOR_ATMOSPHERE_LAMP_COLOR_SET=0x3FC00008
+  SET_INTERIOR_ATMOSPHERE_LAMP_SOURCE_SET=0x3FC00037
+  SET_INTERIOR_LAMP_DURATION=0x39400015
+  SET_INTERIOR_LAMP_DURATION_SET=0x3E300022
+  SET_K_MODE_ATMOSPHERE_LAMP_STATE=0x2880010D
+  SET_K_MODE_ATMOSPHERE_LAMP_STATE_SET=0x4C10901B
+  SET_SPEAKER_TWEET=0x4940002E
+  TEST_AUDIO_AVAS_SET=0xAA000104
+  TEST_EXTERNAL_SOFTWARE_VERSION_SET=0xAA000168
+  TEST_MCU_AVAS_CONFIGURATION_SET=0xAA000171
+all car devices: AC=1000, ADAS=1038, AUDIO=1002, AUX=1019, BIG_DATA=1061, BODYWORK=1001, CHARGING=1009, COLLISION=1015, CPUTEMPRATURE=1030, DOOR_LOCK=1041, DTC=1045, ENERGY=1006, ENGINE=1012, FUNCNOTICE=1028, GB=1039, GEARBOX=1011, INSTRUMENT=1007, LIGHT=1004, LOCATION=1017, MOTOR=1020, MQTT=1033, OTA=1032, PANORAMA=1031, PHONE=1029, PM2P5=1008, POWER=1005, PROPERTY=1035, QCFS=1036, RADAR=1025, RADIO=1021, REAR_VIEW_MIRROR=1047, REMINDER=1026, RESCUE=1040, RSE=1062, SAFETY_BELT=1042, SECURITY=1010, SENSOR=1043, SETTING=1023, SIGNAL=1037, SPECIAL=1049, SPEED=1013, STATISTIC=1014, TEST=1022, TIME=1024, TYRE=1016, VEHICLE_DATA=1048, VERSION=1027, VIDEO=1018, WIPER=1046, YUN=1034
+bodywork.BYDAutoBodyworkDevice: 0 matching methods
+audio.BYDAutoAudioDevice: 7 matching methods
+  getAmplifierConfig()
+  getAudioMicAmpGain()
+  getCeilingSpeakerConfig()
+  getDyna3DSoundSpeakerConfig()
+  getDynaHeadrestSpeakerConfig()
+  getLoudspeakerNum()
+  setAudioMicAmpGain(int)
+setting.BYDAutoSettingDevice: 8 matching methods
+  getAutoExternalRearMirrorFollowUpSwitch()
+  getCourtesyLampTime()
+  getExternalRearMirrorAutoFoldSetting()
+  getLeftHeadlampLevel()
+  getRightHeadlampLevel()
+  setAutoExternalRearMirrorFollowUpSwitch(int)
+  setCourtesyLampTime(int)
+  setHeadlampLevel(int)
+multimedia.BYDAutoMultimediaDevice: 0 matching methods
+light.BYDAutoLightDevice: 0 matching methods
+special.BYDAutoSpecialDevice: 0 matching methods
+devices: AUDIO=1002, SETTING=1023
+AUDIO_AVAS_SOUND_SOURCE_STATE = AUDIO:0, SETTING:0
+AUDIO_AVAS_SOURCE_TYPE = AUDIO:0, SETTING:0
+INSTRUMENT_B_M_PEDESTRIAN_DETECTION_SYSTEM = AUDIO:0, SETTING:0
+TEST_AUDIO_AVAS_SET = AUDIO:-10011, SETTING:-10011
+TEST_MCU_AVAS_CONFIGURATION_SET = AUDIO:-10011, SETTING:-10011
+AUDIO_AVAS_SOUND_SOURCE_SET_SET = AUDIO:-10011, SETTING:-10011
+AUDIO_EXTERIOR_SPEAKER_SWITCH_SET = AUDIO:-10011, SETTING:-10011
+playback usage: 12
+
+audio outputs (3):
+  id=2 type=1 name=DiLink5.0 For BYD AUTO address=
+  id=3 type=2 name=DiLink5.0 For BYD AUTO address=
+  id=15 type=18 name=DiLink5.0 For BYD AUTO address=
