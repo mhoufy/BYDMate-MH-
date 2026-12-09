@@ -51,7 +51,7 @@ class ExternalSpeaker @Inject constructor(
     val lockSounds get() = prefs.getBoolean(KEY_LOCK_SOUNDS, true)
     val pedEnabled get() = prefs.getBoolean(KEY_PED, true)
     val pedKmh get() = prefs.getInt(KEY_PED_KMH, DEFAULT_PED_KMH)
-    val pedSoundPref: String get() = prefs.getString(KEY_PED_SOUND, SOUND_POWER) ?: SOUND_POWER
+    val pedSoundPref: String get() = prefs.getString(KEY_PED_SOUND, SOUND_HUM) ?: SOUND_HUM
 
     /** Ambient light following any music player (Settings > Sounds). */
     val rhythm: MusicRhythm by lazy { MusicRhythm(context) { c, a -> send(c, a) } }

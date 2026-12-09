@@ -50,7 +50,7 @@ internal fun ExternalSpeakerCard() {
     var ped by remember { mutableStateOf(prefs.getBoolean(ExternalSpeaker.KEY_PED, true)) }
     var pedKmh by remember { mutableStateOf(prefs.getInt(ExternalSpeaker.KEY_PED_KMH, ExternalSpeaker.DEFAULT_PED_KMH)) }
     var pedSound by remember {
-        mutableStateOf(prefs.getString(ExternalSpeaker.KEY_PED_SOUND, ExternalSpeaker.SOUND_POWER) ?: ExternalSpeaker.SOUND_POWER)
+        mutableStateOf(prefs.getString(ExternalSpeaker.KEY_PED_SOUND, ExternalSpeaker.SOUND_HUM) ?: ExternalSpeaker.SOUND_HUM)
     }
     var megaOn by remember { mutableStateOf(false) }
     var outside by remember {
