@@ -309,7 +309,68 @@ class ExternalSpeaker @Inject constructor(
 
     fun clearCustom(kind: String): String {
         customFile(kind).delete()
+        prefs.edit().remove(KEY_CUSTOM_NAME + kind).apply()
         return "Back to BYDMate's own $kind sound."
+    }
+
+    // ---- sound library: the driver's own sounds, kept on this car only (never in the app) ----
+
+    fun libraryDir(): File = File(soundDir(), "library").apply { mkdirs() }
+
+    fun libraryFiles(): List<File> =
+        libraryDir().listFiles()?.filter { it.isFile && isAudio(it.name) }?.sortedBy { it.name.lowercase() }.orEmpty()
+
+    fun customName(kind: String): String? = prefs.getString(KEY_CUSTOM_NAME + kind, null)?.takeIf { hasCustom(kind) }
+
+    private fun isAudio(name: String) = name.substringAfterLast('.', "").lowercase() in AUDIO_EXT
+
+    private fun safeName(raw: String): String =
+        raw.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[^\\p{L}\\p{N}._ ()+\\-]"), "_").take(100)
+
+    /** Imports one audio file, or every audio file in a zip (Mac "._" leftovers skipped). Returns the count. */
+    fun importToLibrary(name: String, open: () -> InputStream?): Int {
+        val input = open() ?: return 0
+        input.use { stream ->
+            if (!name.endsWith(".zip", true)) {
+                if (!isAudio(name)) return 0
+                File(libraryDir(), safeName(name)).outputStream().use { stream.copyTo(it) }
+                return 1
+            }
+            var n = 0
+            java.util.zip.ZipInputStream(stream).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    val base = e.name.substringAfterLast('/')
+                    if (e.isDirectory || e.name.contains("__MACOSX") || base.startsWith("._") || !isAudio(base)) continue
+                    File(libraryDir(), safeName(base)).outputStream().use { zip.copyTo(it) }
+                    n++
+                }
+            }
+            return n
+        }
+    }
+
+    /** Imports audio files and zips sent with Phone transfer (Download/BYDMate-Transfer). */
+    fun importFromTransfer(): String {
+        val dir = com.bydmate.app.transfer.PhoneTransfer.folder(context)
+        val files = dir.listFiles()?.filter { it.isFile && (isAudio(it.name) || it.name.endsWith(".zip", true)) }.orEmpty()
+        if (files.isEmpty()) return "No sounds or zips in ${dir.absolutePath}"
+        val n = files.sumOf { f -> runCatching { importToLibrary(f.name) { f.inputStream() } }.getOrDefault(0) }
+        return "Imported $n sound(s) from ${files.size} file(s). Library: ${libraryFiles().size} sounds."
+    }
+
+    /** Uses a library sound as the [kind] sound. */
+    fun assignFromLibrary(kind: String, file: File): String {
+        file.copyTo(customFile(kind), overwrite = true)
+        prefs.edit().putString(KEY_CUSTOM_NAME + kind, file.nameWithoutExtension).apply()
+        return "${file.nameWithoutExtension} is now your $kind sound."
+    }
+
+    suspend fun preview(file: File): String = playNow(file.absolutePath)
+
+    fun deleteFromLibrary(file: File): String {
+        file.delete()
+        return "Removed ${file.name}"
     }
 
     private fun chimeFile(locked: Boolean): File {
@@ -372,6 +433,8 @@ class ExternalSpeaker @Inject constructor(
         const val KIND_LOCK = "lock"
         const val KIND_UNLOCK = "unlock"
         const val KIND_WARNING = "warning"
+        private const val KEY_CUSTOM_NAME = "custom_name_"
+        private val AUDIO_EXT = setOf("wav", "ogg", "mp3", "m4a", "aac", "flac", "opus")
         const val KEY_OUTPUT = "output"
         const val OUTPUT_OUTSIDE = "outside"
         const val OUTPUT_CABIN = "cabin"

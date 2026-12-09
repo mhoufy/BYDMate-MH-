@@ -116,4 +116,12 @@
     <string name="settings_extspk_custom_choose">Choose file</string>
     <string name="settings_extspk_custom_reset">Default</string>
     <string name="settings_extspk_sound_mine">My sound</string>
+    <string name="settings_extspk_lib_title">Sound library</string>
+    <string name="settings_extspk_lib_desc">%1$d sounds on this car. Import audio files or a zip; they stay on this car only</string>
+    <string name="settings_extspk_lib_import">Import</string>
+    <string name="settings_extspk_lib_from_transfer">From phone transfer</string>
+    <string name="settings_extspk_lib_empty">No sounds yet. Import audio files or a zip first</string>
+    <string name="settings_extspk_lib_use">Use</string>
+    <string name="settings_extspk_lib_play">Play</string>
+    <string name="settings_extspk_lib_other_file">Other file</string>
 </resources>

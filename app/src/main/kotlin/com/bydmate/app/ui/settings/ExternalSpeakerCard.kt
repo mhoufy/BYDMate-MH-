@@ -87,19 +87,68 @@ internal fun ExternalSpeakerCard() {
         }
     }
 
+    var libraryFor by remember { mutableStateOf<String?>(null) }
+    val libraryImport = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) run { s ->
+            var n = 0
+            uris.forEach { uri ->
+                val name = context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (i >= 0 && c.moveToFirst()) c.getString(i) else null
+                } ?: uri.lastPathSegment.orEmpty()
+                n += s.importToLibrary(name) { context.contentResolver.openInputStream(uri) }
+            }
+            customVersion++
+            "Imported $n sound(s). Library: ${s.libraryFiles().size} sounds."
+        }
+    }
+
     @Composable
     fun CustomSoundRow(kind: String, titleRes: Int) {
         val has = remember(customVersion) { ExternalSpeaker.instance?.hasCustom(kind) == true }
+        val name = remember(customVersion) { ExternalSpeaker.instance?.customName(kind) }
         SettingActionRow(
             title = stringResource(titleRes),
-            description = stringResource(if (has) R.string.settings_extspk_custom_mine else R.string.settings_extspk_custom_default),
+            description = name ?: stringResource(if (has) R.string.settings_extspk_custom_mine else R.string.settings_extspk_custom_default),
             buttonLabel = stringResource(R.string.settings_extspk_custom_choose),
-            onClick = {
-                pendingKind = kind
-                customPicker.launch("audio/*")
-            },
+            onClick = { libraryFor = kind },
             secondButtonLabel = if (has) stringResource(R.string.settings_extspk_custom_reset) else null,
             onSecondClick = if (has) ({ run { s -> s.clearCustom(kind).also { customVersion++ } } }) else null,
+        )
+    }
+
+    libraryFor?.let { kind ->
+        val files = remember(customVersion) { ExternalSpeaker.instance?.libraryFiles().orEmpty() }
+        AlertDialog(
+            onDismissRequest = { libraryFor = null },
+            confirmButton = { TextButton(onClick = { libraryFor = null }) { Text("OK") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    pendingKind = kind
+                    libraryFor = null
+                    customPicker.launch("audio/*")
+                }) { Text(stringResource(R.string.settings_extspk_lib_other_file)) }
+            },
+            title = { Text(stringResource(R.string.settings_extspk_lib_title)) },
+            text = {
+                Box(Modifier.verticalScroll(rememberScrollState())) {
+                    Column {
+                        if (files.isEmpty()) Text(stringResource(R.string.settings_extspk_lib_empty), style = MaterialTheme.typography.bodySmall)
+                        files.forEach { f ->
+                            SettingActionRow(
+                                title = f.nameWithoutExtension,
+                                buttonLabel = stringResource(R.string.settings_extspk_lib_use),
+                                onClick = {
+                                    libraryFor = null
+                                    run { s -> s.assignFromLibrary(kind, f).also { customVersion++ } }
+                                },
+                                secondButtonLabel = stringResource(R.string.settings_extspk_lib_play),
+                                onSecondClick = { ExternalSpeaker.instance?.let { s -> scope.launch(Dispatchers.IO) { s.preview(f) } } },
+                            )
+                        }
+                    }
+                }
+            },
         )
     }
 
@@ -129,6 +178,15 @@ internal fun ExternalSpeakerCard() {
                         lockSounds = it
                         prefs.edit().putBoolean(ExternalSpeaker.KEY_LOCK_SOUNDS, it).apply()
                     },
+                )
+                val libCount = remember(customVersion) { ExternalSpeaker.instance?.libraryFiles()?.size ?: 0 }
+                SettingActionRow(
+                    title = stringResource(R.string.settings_extspk_lib_title),
+                    description = stringResource(R.string.settings_extspk_lib_desc, libCount),
+                    buttonLabel = stringResource(R.string.settings_extspk_lib_import),
+                    onClick = { libraryImport.launch("*/*") },
+                    secondButtonLabel = stringResource(R.string.settings_extspk_lib_from_transfer),
+                    onSecondClick = { run { s -> s.importFromTransfer().also { customVersion++ } } },
                 )
                 if (lockSounds) {
                     CustomSoundRow(ExternalSpeaker.KIND_LOCK, R.string.settings_extspk_custom_lock)
