@@ -53,6 +53,10 @@ class ExternalSpeaker @Inject constructor(
     val pedKmh get() = prefs.getInt(KEY_PED_KMH, DEFAULT_PED_KMH)
     val pedSoundPref: String get() = prefs.getString(KEY_PED_SOUND, SOUND_HUM) ?: SOUND_HUM
 
+    /** "My sound" without a chosen file plays the hum. */
+    private val effectivePedSound: String
+        get() = pedSoundPref.let { if (it == SOUND_FILE && !hasCustom(KIND_WARNING)) SOUND_HUM else it }
+
     /** Ambient light following any music player (Settings > Sounds). */
     val rhythm: MusicRhythm by lazy { MusicRhythm(context) { c, a -> send(c, a) } }
 
@@ -86,7 +90,7 @@ class ExternalSpeaker @Inject constructor(
         // Forward creep in D only: the car already sounds its own reverse warning.
         val speed = data.speed
         val want = pedEnabled && data.gear == GEAR_D && speed != null && speed < pedKmh
-        if (want != pedOn || (want && pedSound != pedSoundPref)) {
+        if (want != pedOn || (want && pedSound != effectivePedSound)) {
             s.launch(Dispatchers.IO) { pedestrian(want, speed) }
         } else if (want && pedSound == SOUND_HUM && speed != null) {
             val hz = humHz(speed)
@@ -102,8 +106,8 @@ class ExternalSpeaker @Inject constructor(
         if (pedSoundPref == SOUND_AVAS && !pedOn) return@withLock
         // Turn off whatever source was running before switching.
         if (pedOn) {
-            if (pedSound == SOUND_HUM) {
-                LocalAudio.toneOff()
+            if (pedSound == SOUND_HUM || pedSound == SOUND_FILE) {
+                if (pedSound == SOUND_HUM) LocalAudio.toneOff() else LocalAudio.stopPlayer()
                 pedOn = false
                 routeOffSoon()
             } else {
@@ -113,18 +117,25 @@ class ExternalSpeaker @Inject constructor(
         }
         if (!on) return@withLock
         val sound = pedSoundPref
-        if (sound == SOUND_HUM) {
+        if (sound == SOUND_FILE && hasCustom(KIND_WARNING)) {
+            applyOutput(forceOutside = true)
+            LocalAudio.play(customFile(KIND_WARNING).absolutePath, loop = true)
+            pedOn = true
+            pedSound = sound
+            holdRouteWhile { pedOn && pedSound == SOUND_FILE }
+        } else if (sound == SOUND_HUM || sound == SOUND_FILE) {
+            // "My sound" without a file chosen yet falls back to the hum.
             applyOutput(forceOutside = true)
             lastFreqSent = humHz(speed ?: 0)
             LocalAudio.toneOn(lastFreqSent.toDouble())
             pedOn = true
-            pedSound = sound
+            pedSound = SOUND_HUM
             holdRouteWhile { pedOn && pedSound == SOUND_HUM }
         } else {
             send("ess_on", "$sound:high")
+            pedSound = sound
+            pedOn = true
         }
-        pedSound = sound
-        pedOn = true
     }
 
     private fun humHz(speed: Int) = 220 + speed.coerceIn(0, 40) * 8
@@ -284,7 +295,26 @@ class ExternalSpeaker @Inject constructor(
     private fun soundDir(): File =
         (context.getExternalFilesDir("speaker") ?: File(context.filesDir, "speaker")).apply { mkdirs() }
 
+    /** The driver's own sound for [kind] (lock, unlock, warning), or a missing file. */
+    fun customFile(kind: String): File = File(soundDir(), "custom_$kind")
+
+    fun hasCustom(kind: String): Boolean = customFile(kind).let { it.isFile && it.length() > 0 }
+
+    /** Stores the chosen audio as the driver's own [kind] sound and plays it once (as set: cabin/outside). */
+    suspend fun setCustom(kind: String, open: () -> InputStream?): String {
+        val f = customFile(kind)
+        open()?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return "Could not read the file."
+        return "Saved as your $kind sound.\n" + playNow(f.absolutePath)
+    }
+
+    fun clearCustom(kind: String): String {
+        customFile(kind).delete()
+        return "Back to BYDMate's own $kind sound."
+    }
+
     private fun chimeFile(locked: Boolean): File {
+        val custom = customFile(if (locked) KIND_LOCK else KIND_UNLOCK)
+        if (hasCustom(if (locked) KIND_LOCK else KIND_UNLOCK)) return custom
         val f = File(soundDir(), if (locked) "chime_lock.wav" else "chime_unlock.wav")
         if (!f.exists()) {
             // Lock: two falling notes. Unlock: two rising notes. Soft sine with a short fade.
@@ -338,6 +368,10 @@ class ExternalSpeaker @Inject constructor(
         const val SOUND_SCI_FI = "SCI_FI"
         const val SOUND_HUM = "HUM"
         const val SOUND_AVAS = "AVAS"
+        const val SOUND_FILE = "FILE"
+        const val KIND_LOCK = "lock"
+        const val KIND_UNLOCK = "unlock"
+        const val KIND_WARNING = "warning"
         const val KEY_OUTPUT = "output"
         const val OUTPUT_OUTSIDE = "outside"
         const val OUTPUT_CABIN = "cabin"

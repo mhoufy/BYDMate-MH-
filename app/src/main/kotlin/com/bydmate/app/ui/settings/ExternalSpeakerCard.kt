@@ -78,6 +78,30 @@ internal fun ExternalSpeakerCard() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) run { it.playFile { context.contentResolver.openInputStream(uri) } }
     }
+    var pendingKind by remember { mutableStateOf(ExternalSpeaker.KIND_LOCK) }
+    var customVersion by remember { mutableStateOf(0) }
+    val customPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val kind = pendingKind
+            run { s -> s.setCustom(kind) { context.contentResolver.openInputStream(uri) }.also { customVersion++ } }
+        }
+    }
+
+    @Composable
+    fun CustomSoundRow(kind: String, titleRes: Int) {
+        val has = remember(customVersion) { ExternalSpeaker.instance?.hasCustom(kind) == true }
+        SettingActionRow(
+            title = stringResource(titleRes),
+            description = stringResource(if (has) R.string.settings_extspk_custom_mine else R.string.settings_extspk_custom_default),
+            buttonLabel = stringResource(R.string.settings_extspk_custom_choose),
+            onClick = {
+                pendingKind = kind
+                customPicker.launch("audio/*")
+            },
+            secondButtonLabel = if (has) stringResource(R.string.settings_extspk_custom_reset) else null,
+            onSecondClick = if (has) ({ run { s -> s.clearCustom(kind).also { customVersion++ } } }) else null,
+        )
+    }
 
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -106,6 +130,10 @@ internal fun ExternalSpeakerCard() {
                         prefs.edit().putBoolean(ExternalSpeaker.KEY_LOCK_SOUNDS, it).apply()
                     },
                 )
+                if (lockSounds) {
+                    CustomSoundRow(ExternalSpeaker.KIND_LOCK, R.string.settings_extspk_custom_lock)
+                    CustomSoundRow(ExternalSpeaker.KIND_UNLOCK, R.string.settings_extspk_custom_unlock)
+                }
                 SettingDivider()
                 SettingToggleRow(
                     title = stringResource(R.string.settings_extspk_ped_title),
@@ -136,6 +164,7 @@ internal fun ExternalSpeakerCard() {
                             ExternalSpeaker.SOUND_POWER to stringResource(R.string.settings_extspk_sound_power),
                             ExternalSpeaker.SOUND_SCI_FI to stringResource(R.string.settings_extspk_sound_scifi),
                             ExternalSpeaker.SOUND_HUM to stringResource(R.string.settings_extspk_sound_hum),
+                            ExternalSpeaker.SOUND_FILE to stringResource(R.string.settings_extspk_sound_mine),
                         ).forEach { (key, label) ->
                             FilterChip(
                                 selected = pedSound == key,
@@ -146,6 +175,9 @@ internal fun ExternalSpeakerCard() {
                                 label = { Text(label) },
                             )
                         }
+                    }
+                    if (pedSound == ExternalSpeaker.SOUND_FILE) {
+                        CustomSoundRow(ExternalSpeaker.KIND_WARNING, R.string.settings_extspk_custom_warning)
                     }
                 }
                 SettingDivider()

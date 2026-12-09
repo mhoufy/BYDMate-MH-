@@ -108,4 +108,12 @@
     <string name="settings_rhythm_feed_desc">BYDMate измеряет музыку и передаёт её контроллеру подсветки. Нужно, если собственный ритм машины не светится; использует разрешение на микрофон, чтобы читать звук на выходе, а не микрофон</string>
     <string name="settings_rhythm_check">Проверить, что поддерживает машина</string>
     <string name="settings_rhythm_check_button">Проверить</string>
+    <string name="settings_extspk_custom_lock">Звук закрытия</string>
+    <string name="settings_extspk_custom_unlock">Звук открытия</string>
+    <string name="settings_extspk_custom_warning">Свой звук предупреждения (повторяется при движении в D)</string>
+    <string name="settings_extspk_custom_mine">Ваш файл</string>
+    <string name="settings_extspk_custom_default">Сигнал BYDMate</string>
+    <string name="settings_extspk_custom_choose">Выбрать файл</string>
+    <string name="settings_extspk_custom_reset">По умолчанию</string>
+    <string name="settings_extspk_sound_mine">Мой звук</string>
 </resources>

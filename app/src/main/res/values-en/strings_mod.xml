@@ -108,4 +108,12 @@
     <string name="settings_rhythm_feed_desc">BYDMate measures the music and sends it to the light controller. Needed on cars whose own rhythm stays dark; uses the microphone permission to read the sound output, not the microphone</string>
     <string name="settings_rhythm_check">Check what the car supports</string>
     <string name="settings_rhythm_check_button">Check</string>
+    <string name="settings_extspk_custom_lock">Lock sound</string>
+    <string name="settings_extspk_custom_unlock">Unlock sound</string>
+    <string name="settings_extspk_custom_warning">Your warning sound (loops while creeping in D)</string>
+    <string name="settings_extspk_custom_mine">Your own file</string>
+    <string name="settings_extspk_custom_default">BYDMate\'s chime</string>
+    <string name="settings_extspk_custom_choose">Choose file</string>
+    <string name="settings_extspk_custom_reset">Default</string>
+    <string name="settings_extspk_sound_mine">My sound</string>
 </resources>

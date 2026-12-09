@@ -98,7 +98,12 @@ object LocalAudio {
         return "gain ${d}dB"
     }
 
-    fun play(path: String): String = try {
+    fun stopPlayer() {
+        player?.runCatching { stop(); release() }
+        player = null
+    }
+
+    fun play(path: String, loop: Boolean = false): String = try {
         val f = File(path)
         if (!f.canRead()) {
             "cannot read $path"
@@ -107,7 +112,8 @@ object LocalAudio {
             val mp = MediaPlayer()
             mp.setAudioAttributes(attributes())
             mp.setDataSource(f.absolutePath)
-            mp.setOnCompletionListener { it.release(); if (player === it) player = null }
+            mp.isLooping = loop
+            if (!loop) mp.setOnCompletionListener { it.release(); if (player === it) player = null }
             mp.prepare()
             mp.setVolume(if (outside) 1f else gain, if (outside) 1f else gain)
             boost(mp.audioSessionId)
