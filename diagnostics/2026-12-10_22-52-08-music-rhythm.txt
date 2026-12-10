@@ -1,0 +1,6 @@
+BYDMate 4.6.0.43 (530043)
+Android 12 SDK 32, BYD AUTO DiLink5.0 For BYD AUTO
+Time: 2026-12-10_22-52-08
+Topic: music-rhythm
+
+given back to the car: rhythm off. If BYD's player then stays without rhythm, pause and play it once
