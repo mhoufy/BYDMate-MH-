@@ -34,7 +34,7 @@ class MusicRhythm(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val enabled: Boolean get() = prefs.getBoolean(KEY_ENABLED, false)
-    val feed: Boolean get() = prefs.getBoolean(KEY_FEED, true)
+    val feed: Boolean get() = prefs.getBoolean(KEY_FEED, false)
     val mode: String get() = prefs.getString(KEY_MODE, MODE_SPECTRUM) ?: MODE_SPECTRUM
 
     // Beat follower (BEAT mode) and its tempo estimate.
@@ -254,7 +254,7 @@ class MusicRhythm(
     companion object {
         private const val TAG = "MusicRhythm"
         const val KEY_ENABLED = "music_rhythm_enabled"
-        const val KEY_FEED = "music_rhythm_feed_v2"
+        const val KEY_FEED = "music_rhythm_feed_v3"
         const val KEY_MODE = "music_rhythm_mode"
         const val MODE_SPECTRUM = "SPECTRUM"
         const val MODE_BASS = "BASS"

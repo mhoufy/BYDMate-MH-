@@ -47,7 +47,7 @@ internal fun MusicRhythmCard() {
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences(ExternalSpeaker.PREFS, android.content.Context.MODE_PRIVATE) }
     var enabled by remember { mutableStateOf(prefs.getBoolean(MusicRhythm.KEY_ENABLED, false)) }
-    var feed by remember { mutableStateOf(prefs.getBoolean(MusicRhythm.KEY_FEED, true)) }
+    var feed by remember { mutableStateOf(prefs.getBoolean(MusicRhythm.KEY_FEED, false)) }
     var result by remember { mutableStateOf<String?>(null) }
     var mode by remember { mutableStateOf(prefs.getString(MusicRhythm.KEY_MODE, MusicRhythm.MODE_SPECTRUM) ?: MusicRhythm.MODE_SPECTRUM) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
