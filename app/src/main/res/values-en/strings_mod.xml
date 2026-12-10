@@ -105,7 +105,7 @@
     <string name="settings_rhythm_desc">The car moves its ambient light with the music only for BYD\'s own music apps. With this on, BYDMate starts the car\'s light rhythm whenever any app plays music, such as YouTube Music. Turn on the music rhythm in the car\'s ambient light menu too</string>
     <string name="settings_rhythm_enable">Light rhythm for every music app</string>
     <string name="settings_rhythm_feed">Send the beat from BYDMate</string>
-    <string name="settings_rhythm_feed_desc">Off is best on this car: the car measures any app\'s music itself. On replaces that with BYDMate\'s measurement and the modes below, for cars whose own rhythm stays dark</string>
+    <string name="settings_rhythm_feed_desc">Keep on: for apps like YouTube Music the car does not measure the music itself and the lights stay dark without it. BYDMate reads the sound output (that is what the microphone permission is for, not the microphone)</string>
     <string name="settings_rhythm_check">Check what the car supports</string>
     <string name="settings_rhythm_check_button">Check</string>
     <string name="settings_extspk_custom_lock">Lock sound</string>
