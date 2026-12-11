@@ -85,7 +85,10 @@ class ExternalSpeaker @Inject constructor(
         val lock = data.lockFL
         val prev = lastLock
         lastLock = lock
-        if (lockSounds && prev != null && lock != null && prev != lock) {
+        // Only key/handle locking: the car also unlocks by itself on P and locks by itself when
+        // driving off, both while it is switched on (powerState 2) — those stay silent.
+        val carOn = data.powerState == POWER_DRIVE
+        if (lockSounds && !carOn && prev != null && lock != null && prev != lock) {
             if (prev == LOCK_UNLOCKED && lock == LOCK_LOCKED) s.launch(Dispatchers.IO) { playChime(locked = true) }
             if (prev == LOCK_LOCKED && lock == LOCK_UNLOCKED) s.launch(Dispatchers.IO) { playChime(locked = false) }
         }
@@ -488,6 +491,7 @@ class ExternalSpeaker @Inject constructor(
         const val SOUND_HUM = "HUM"
         const val SOUND_AVAS = "AVAS"
         const val SOUND_FILE = "FILE"
+        private const val POWER_DRIVE = 2
         const val KIND_LOCK = "lock"
         const val KIND_UNLOCK = "unlock"
         const val KIND_WARNING = "warning"
