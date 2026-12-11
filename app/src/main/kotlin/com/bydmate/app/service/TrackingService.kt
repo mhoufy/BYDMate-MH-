@@ -1002,6 +1002,8 @@ class TrackingService : Service(), LocationListener {
             Log.i("FidPush", "push fid=${event.fid} $field=${event.intValue}/${event.doubleValue} applied")
         }
         if (applied) _lastData.value?.let(beltProbeLog::onSnapshot)
+        // Personal build: lock/unlock chimes right on the car's lock event, not the next poll tick.
+        if (applied && field == "lockFL") _lastData.value?.let { d -> runCatching { externalSpeaker.onPollSnapshot(d) } }
         // A rule that watches this field must not wait for the next poll tick (up to 5 s
         // while parked). Same snapshot and same session id the poll subscriber passes, on
         // serviceScope so the binder callback thread is free the moment the patch lands.

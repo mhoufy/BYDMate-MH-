@@ -97,8 +97,15 @@ class MusicRhythm(
     }.getOrDefault(false)
 
     /** Hands the lights back to the car now, whatever BYDMate thinks it was doing. */
-    suspend fun release(): String {
-        stopFeed()
+    suspend fun release(): String = try {
+        releaseInner()
+    } catch (t: Throwable) {
+        Log.w(TAG, "give back failed", t)
+        "give back failed: ${t.javaClass.simpleName}: ${t.message}"
+    }
+
+    private suspend fun releaseInner(): String {
+        runCatching { stopFeed() }
         status = if (bydPlayerPlaying()) {
             // A stop would switch it off for BYD's player too: switch the car's own rhythm (back) on.
             val r = send("rhythm_start", "")
@@ -186,7 +193,7 @@ class MusicRhythm(
 
     private fun stopFeed() {
         sender?.cancel(); sender = null
-        visualizer?.runCatching { enabled = false; release() }
+        visualizer?.let { v -> runCatching { v.setDataCaptureListener(null, 0, false, false) }; runCatching { v.enabled = false }; runCatching { v.release() } }
         visualizer = null
         latestBands = null
     }

@@ -72,6 +72,19 @@ object GitHubDiagnostics {
 
     private fun pendingDir(context: Context) = java.io.File(context.filesDir, "diag_pending").apply { mkdirs() }
 
+    /** A crash report: kept on the car and sent with the next successful "Send to GitHub". */
+    fun queueCrash(context: Context, throwable: Throwable) {
+        runCatching {
+            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.US).format(java.util.Date())
+            val text = "BYDMate ${com.bydmate.app.BuildConfig.VERSION_NAME} crash, $stamp\n" +
+                "thread: ${Thread.currentThread().name}\n\n${throwable.stackTraceToString()}"
+            java.io.File(pendingDir(context), "$stamp-crash.txt").writeText(text)
+            runCatching {
+                java.io.File(com.bydmate.app.transfer.PhoneTransfer.folder(context), "crash-$stamp.txt").writeText(text)
+            }
+        }
+    }
+
     private fun flushPending(context: Context, token: String): Int {
         var sent = 0
         pendingDir(context).listFiles()?.sortedBy { it.name }?.forEach { f ->

@@ -156,6 +156,7 @@ class BYDMateApp : Application(), Configuration.Provider {
             // so the platform kills/restarts the process the normal way.
             try {
                 CrashLog.record(this, throwable)
+                com.bydmate.app.diagnostics.GitHubDiagnostics.queueCrash(this, throwable)
                 // The events right before the crash are the ones that explain it: save them now.
                 Trace.event(TraceArea.APP, "crash", "error" to throwable.javaClass.simpleName)
                 traceJournal.flushBlocking(TRACE_FLUSH_MS)
