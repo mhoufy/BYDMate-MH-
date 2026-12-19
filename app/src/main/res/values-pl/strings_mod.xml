@@ -135,4 +135,9 @@
     <string name="settings_extspk_ped_gain_title">Warning volume</string>
     <string name="settings_extspk_ped_gain_desc">Silent while the car stands still; from walking pace it grows louder with speed up to this volume</string>
     <string name="settings_extspk_lib_clear">Clear library</string>
+    <string name="settings_parked_title">Parked check-ins (experiment)</string>
+    <string name="settings_parked_desc">Every 15 minutes while the car is off, BYDMate asks Android to wake the head unit and sends a short Telegram report (last known battery, range, openings, location) over the car\'s Wi-Fi. Needs the Telegram bot set up. If the car powers the head unit down completely, nothing fires: the log shows it</string>
+    <string name="settings_parked_enable">Wake and report while parked</string>
+    <string name="settings_parked_log">What happened while parked</string>
+    <string name="settings_parked_log_button">Show log</string>
 </resources>

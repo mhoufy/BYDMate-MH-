@@ -63,6 +63,7 @@ class ExternalSpeaker @Inject constructor(
     val rhythm: MusicRhythm by lazy { MusicRhythm(context) { c, a -> send(c, a) } }
 
     fun start(scope: CoroutineScope) {
+        runCatching { com.bydmate.app.parked.ParkedCheckIn.schedule(context) }
         this.scope = scope
     }
 

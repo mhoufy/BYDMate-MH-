@@ -135,4 +135,9 @@
     <string name="settings_extspk_ped_gain_title">Громкость предупреждения</string>
     <string name="settings_extspk_ped_gain_desc">Молчит, пока машина стоит; с началом движения становится громче со скоростью, до этой громкости</string>
     <string name="settings_extspk_lib_clear">Очистить библиотеку</string>
+    <string name="settings_parked_title">Проверки на стоянке (эксперимент)</string>
+    <string name="settings_parked_desc">Каждые 15 минут, пока машина выключена, BYDMate просит Android разбудить головное устройство и отправляет короткий отчёт в Telegram (последние известные заряд, запас хода, двери, место) через Wi-Fi машины. Нужен настроенный бот Telegram. Если машина полностью обесточивает головное устройство, ничего не срабатывает: это видно в журнале</string>
+    <string name="settings_parked_enable">Будить и отчитываться на стоянке</string>
+    <string name="settings_parked_log">Что было на стоянке</string>
+    <string name="settings_parked_log_button">Журнал</string>
 </resources>
